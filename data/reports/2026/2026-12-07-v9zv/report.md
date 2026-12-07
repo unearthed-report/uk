@@ -6,7 +6,7 @@ price_gbp: 15.99
 markings: []
 submitted: 2026-12-07
 submitted_by: "@rossbuggins"
-verification: pending
+verification: reviewed
 photos:
   - file: 01-product-waves.jpg
     caption: waves
