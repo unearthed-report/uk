@@ -14,10 +14,10 @@ photos:
 findings:
   - hazard: cable-abrasion-risk
     description: asdasdasd
-    photos: []
+    photos: [01-product-waves.jpg]
   - hazard: fuse-missing-or-wrong
     description: asdasd
-    photos: []
+    photos: [01-product-waves.jpg]
   - hazard: listing-misleading
     description: asdasdasd
     photos:
@@ -25,5 +25,4 @@ findings:
 actions: []
 ---
 
-TODO: In your own words: what you bought, what you found, and what happened when you reported it.
-Stick to facts you can show. See the evidence standard: /guides/evidence-standard/
+Its broken
