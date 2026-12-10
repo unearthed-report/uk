@@ -252,9 +252,16 @@ const options = {
               Photos of each check: the product, its plug face and label, the box, anything you opened or measured. Up to 12. They’re shrunk and cleaned in your
               browser before they’re sent.
             </p>
-            <div class="field">
-              <label for="f-photos">Add photos</label>
-              <input id="f-photos" type="file" accept="image/*" multiple />
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <!-- The file input is hidden but still focusable; its label is the button people see. -->
+              <input id="f-photos" type="file" accept="image/*" multiple class="peer sr-only" aria-describedby="f-photos-count" />
+              <label for="f-photos" class="btn btn-primary cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  ><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg
+                >
+                Add photos
+              </label>
+              <span id="f-photos-count" class="text-sm text-muted" data-slot="photo-count" aria-live="polite">No photos added yet.</span>
             </div>
             <p class="mt-2" data-slot="hero-hint" hidden>
               This is a new product on Unearthed. Choose its main photo, the one shown at the top of its page and in lists: ideally the whole product, clearly lit.
