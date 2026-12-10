@@ -202,6 +202,38 @@
     how: No bare wire, exposed terminals or gaps a finger could reach, without using tools.
   regulations: [eesr-2016, gpsr-2005]
 
+- id: polarity-or-switch-fault
+  title: Switch or lampholder wired the wrong way round
+  severity: critical
+  summary: The switch breaks the neutral and leaves live parts on, or live and neutral are swapped at a screw-in lampholder.
+  why_dangerous: |
+    A UK plug always puts live on the same pin, so the product's own wiring decides which parts are
+    live. Two things should always be true: the switch breaks the **live** wire, and on a screw-in
+    (Edison screw, E14 or E27) lampholder the screw thread is connected to **neutral**.
+
+    If the switch is in the neutral instead, the lampholder and the wiring stay live when the product
+    is switched off, which is exactly when people change a bulb. If live and neutral are swapped at a
+    screw-in lampholder, the thread is live, and so is the metal cap of a bulb while it is being
+    screwed in or out.
+  how_to_check: |
+    Keep the product **unplugged**, with the bulb removed. You need a multimeter set to continuity
+    (the beep symbol) or its lowest resistance range.
+
+    - Find the plug's live pin. Many plugs mark it L; if the plug top opens, it is the pin the brown
+      wire goes to.
+    - With the product **switched off**, touch one probe to the live pin and the other to each
+      contact inside the lampholder in turn. Nothing should beep. A beep means the switch is in the
+      neutral.
+    - On a screw-in lampholder, with the product **switched on**: the neutral pin should beep to the
+      screw thread, and the live pin to the small contact at the bottom. The other way round means
+      live and neutral are swapped.
+    - Photograph or video each reading with the probes, the switch and the display in shot. A lamp
+      with a dimmer or other electronics may give readings that are hard to read; note what you see.
+  check:
+    title: Switch in the live, screw thread on neutral
+    how: Meter readings showing no connection from the live pin to the lampholder with the switch off and, on a screw-in lampholder, the neutral pin connected to the thread.
+  regulations: [eesr-2016, gpsr-2005, bs-en-60598]
+
 - id: no-cord-anchorage
   title: No cord anchorage
   severity: serious
@@ -257,6 +289,31 @@
     how: 'The printing on the flex sheath (for example "H05VV-F 3G0.75mm²"), and, if the plug opens, conductors that are copper all through.'
   regulations: [eesr-2016]
 
+- id: wrong-voltage-parts
+  title: Parts not rated for UK mains
+  severity: serious
+  summary: A lampholder, switch, bulb or other part is marked for a lower voltage than UK mains, such as 110 V or 125 V.
+  why_dangerous: |
+    UK mains is 230 volts. Parts made for 110 to 125 volt supplies, such as those in North America,
+    are built with less insulation and smaller gaps between live parts. On UK mains they run beyond
+    what they were made for, so insulation breaks down and switch contacts arc and overheat sooner.
+    A bulb made for 120 V can burn out the moment it is switched on, sometimes shattering.
+
+    The style of a part is not a problem on its own: many parts that look American are marked 250 V
+    and are fine on UK mains. What matters is the voltage marked on them.
+  how_to_check: |
+    Keep the product **unplugged**.
+
+    - Look for a voltage marking on the lampholder (often stamped into a metal shell or moulded into
+      the plastic), the switch, any bulb supplied, and any adaptor or driver.
+    - 230 V, 240 V, 250 V, or a range that includes 230 V, is fine. 110 V, 120 V or 125 V is not.
+    - Photograph each marking close up, so the numbers can be read. Don't take anything apart to
+      find one.
+  check:
+    title: Parts rated for UK mains
+    how: The voltage marked on the lampholder, the switch and any bulb supplied, each 230 V or more.
+  regulations: [eesr-2016, bs-en-60598]
+
 - id: overheating
   title: Overheating
   severity: critical
@@ -285,6 +342,31 @@
     title: UK importer or manufacturer named
     how: A business name and full postal address on the product, its label or the box.
   regulations: [eesr-2016, gpsr-2005]
+
+- id: rating-label-missing
+  title: Rating label missing or incomplete
+  severity: compliance
+  summary: The product doesn't show its rated voltage, its model or type number, or (for a lamp) the largest bulb it takes.
+  why_dangerous: |
+    The rating label says what supply the product is made for and, on a lamp, the highest bulb
+    wattage it can safely take. Without it, a buyer can fit a bulb that overheats the lampholder,
+    the flex or the shade. The model or type number is also how a product is identified in a recall.
+
+    The safety rules require the information needed to use a product safely to be marked on it, or
+    in its paperwork if that isn't possible, and every product to carry a type, batch or serial
+    number.
+  how_to_check: |
+    Keep the product **unplugged**.
+
+    - Look all over the product for a label or moulded text: the base and underneath it, the stem,
+      inside the shade near the lampholder, the lampholder itself, and any tag on the flex.
+    - Note what is there and what is missing: the rated voltage, the maximum bulb wattage (for a
+      lamp), and a model or type number. A CE mark or a "QC passed" sticker is not a rating label.
+    - Photograph every label and marking you find, and every side of the product, so the gaps show.
+  check:
+    title: Rating label with voltage and maximum bulb wattage
+    how: A label or moulded text giving the rated voltage, the model or type number and, for a lamp, the maximum bulb wattage.
+  regulations: [eesr-2016, bs-en-60598]
 
 - id: suspect-conformity-marking
   title: Suspect CE or UKCA marking

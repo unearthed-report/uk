@@ -326,6 +326,11 @@
       "check": true
     },
     {
+      "id": "polarity-or-switch-fault",
+      "title": "Switch or lampholder wired the wrong way round",
+      "check": true
+    },
+    {
       "id": "no-cord-anchorage",
       "title": "No cord anchorage",
       "check": true
@@ -341,6 +346,11 @@
       "check": true
     },
     {
+      "id": "wrong-voltage-parts",
+      "title": "Parts not rated for UK mains",
+      "check": true
+    },
+    {
       "id": "overheating",
       "title": "Overheating",
       "check": false
@@ -348,6 +358,11 @@
     {
       "id": "missing-trader-markings",
       "title": "No UK importer or manufacturer details",
+      "check": true
+    },
+    {
+      "id": "rating-label-missing",
+      "title": "Rating label missing or incomplete",
       "check": true
     },
     {
