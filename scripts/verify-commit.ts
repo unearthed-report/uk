@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { apiPath, getPull, gh, mainSha, openPullsFrom, pathExists, prFiles, staleFiles } from './lib/verify-github.ts';
 import {
+  REPLACEMENT_LABELS,
   STALE_MESSAGE,
   VERIFIED_LABEL,
   checkPlan,
@@ -133,7 +134,7 @@ async function commit() {
     } finally {
       if (!opened) await deleteBranch(branch);
     }
-    await gh(comments, 'POST', `/repos/${repo}/issues/${opened.number}/labels`, { labels: [VERIFIED_LABEL] });
+    await gh(comments, 'POST', `/repos/${repo}/issues/${opened.number}/labels`, { labels: REPLACEMENT_LABELS });
     // A push in the last few seconds: the replacement is still what was approved, but leave the
     // original open so the new commits aren't lost without anyone seeing them.
     if ((await getPull(app, repo, pr)).head.sha !== plan.sha) {

@@ -11,6 +11,7 @@ import {
   isUnderData,
   outsideData,
   planProblems,
+  REPLACEMENT_LABELS,
   replacementBody,
   replacementBranch,
   verifiedMarker,
@@ -240,6 +241,7 @@ describe('a fork’s replacement', () => {
 
   it('goes on verified/<N>, says what it replaces, and carries the marker', () => {
     expect(replacementBranch(41)).toBe('verified/41');
+    expect(REPLACEMENT_LABELS).toEqual(['submission', 'from fork', 'verified']);
     const body = replacementBody({ pr: 41, contributor: 'buyer', sha: A, by: 'rev', photos: 2, level: 'reviewed' });
     expect(body).toMatch(/^Replaces #41 by @buyer, with 2 full photo\(s\) replaced by previews/);
     expect(body).toContain("check the diff is #41's");

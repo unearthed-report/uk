@@ -19,6 +19,8 @@ decides whose approval counts, from [.github/CODEOWNERS](../.github/CODEOWNERS):
 - **A pull request that also touches something outside your folders** still needs a maintainer. The check lists what's missing. "Pull request scope" stops data and code mixing anyway.
 - **You can't approve your own pull request.**
 
+**Labels say where a report came from.** The bots set them; contributors can't. `submission` is a new report; `from website` was sent through the form; `from fork` is a fork's pull request that `/verify` replaced (on a `verified/<N>` branch); `verified` means `/verify` has slimmed it. They only describe: anyone with triage access can change a label, so nothing that decides what merges reads them.
+
 **Working on changes yourself:** open pull requests from a fork. Only maintainers and the App may push branches in the repository. You can still push to a website submission's `submission/` branch to fix it up.
 
 ## Reviewing a website submission

@@ -528,6 +528,8 @@ describe('worker HTTP handler', () => {
     expect(String(pr.body!.body)).toContain(`https://api.example.org/photos/${sha}.jpg`);
     expect(String(pr.body!.body)).toContain('https://example.org/unearthed/guides/evidence-standard/');
     expect(h.r2store.has(`submissions/${id}.json`)).toBe(false);
+    // Labelled as a report, and where it came from.
+    expect(h.calls.find((c) => c.path.endsWith('/issues/9/labels'))?.body).toEqual({ labels: ['submission', 'from website'] });
 
     const status = await h.call('GET', `/api/submissions/${id}`, undefined, {});
     expect(status.body.submission).toMatchObject({ state: 'open', pr: { number: 9, url: 'https://github.com/unearthed-uk/unearthed/pull/9' } });

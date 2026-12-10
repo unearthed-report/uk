@@ -198,7 +198,7 @@ export async function processSubmission(env: Env, ctx: { id: string; failures: n
         job.photos.map((sha) => `${photosOrigin(env)}/${publicPhotoKey(sha)}`),
         await possibleMatches(env, job.input),
       ),
-      labels: ['submission'],
+      labels: ['submission', 'from website'],
     });
     const opened = await updateRecord(env.TRACKING, ctx.id, {
       state: 'open',
