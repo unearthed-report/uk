@@ -410,10 +410,28 @@ resource "github_team_repository" "teams" {
   permission = each.value.repository_permission
 }
 
+# Report pull requests, and where each came from. Set by the bots (the Worker, /verify), never asked
+# of contributors: a fork's author can't label a pull request. Labels only describe: anyone with
+# triage access can change them, so nothing that decides what merges reads them.
 resource "github_issue_label" "submission" {
-  repository = github_repository.site.name
-  name       = "submission"
-  color      = "ededed"
+  repository  = github_repository.site.name
+  name        = "submission"
+  color       = "ededed"
+  description = "A new report"
+}
+
+resource "github_issue_label" "from_website" {
+  repository  = github_repository.site.name
+  name        = "from website"
+  color       = "c5def5"
+  description = "Sent through the website's form"
+}
+
+resource "github_issue_label" "from_fork" {
+  repository  = github_repository.site.name
+  name        = "from fork"
+  color       = "d4c5f9"
+  description = "A fork's pull request, replaced by /verify (verified/<N>)"
 }
 
 # On pull requests /verify has slimmed (.github/workflows/slim.yml).

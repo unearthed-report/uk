@@ -147,6 +147,9 @@ export const replacementBranch = (pr: number) => `verified/${pr}`;
 /** On a pull request /verify has slimmed, and on a fork's replacement. */
 export const VERIFIED_LABEL = 'verified';
 
+/** A fork's replacement's labels: a report, from a fork, verified (infra/github.tf defines them). */
+export const REPLACEMENT_LABELS = ['submission', 'from fork', VERIFIED_LABEL];
+
 /** A pull request review, as GitHub's "list reviews" gives it. */
 export interface Review {
   user: { login: string } | null;
