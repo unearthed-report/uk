@@ -16,7 +16,20 @@ import path from 'node:path';
 import { storeFullPhoto } from './lib/slim-photos.ts';
 import { parseVerifyCommand, publishBlockers } from './lib/verify-command.ts';
 import { apiPath, getPull, gh, mainSha, prFiles, reviews, staleFiles } from './lib/verify-github.ts';
-import { APPROVED_OLDER, FORK_NOT_DATA, FORK_PENDING, NOT_APPROVED, STALE_MESSAGE, approvedCommit, outsideData, planProblems, type SlimPlan } from './lib/verify-plan.ts';
+import {
+  APPROVED_OLDER,
+  FORK_NOT_DATA,
+  FORK_PENDING,
+  NOT_APPROVED,
+  PROBLEMS_MESSAGE,
+  STALE_MESSAGE,
+  approvedCommit,
+  oddNames,
+  outsideData,
+  planProblems,
+  showPath,
+  type SlimPlan,
+} from './lib/verify-plan.ts';
 import { planSlim } from './lib/verify-slim.ts';
 
 const env = (k: string) => {
@@ -61,6 +74,12 @@ async function prepare() {
     none(); // slimming is for accepting; verify-pr.ts sets `pending`
   }
   const sha = pull.head.sha;
+  const files = await prFiles(token, repo, pr);
+  // First, before anything else is read: `/verify` only ever touches data/.
+  if (outsideData(files).length) {
+    if (fork) refuse(FORK_NOT_DATA);
+    none(); // not a data pull request: nothing to slim
+  }
   if (fork) {
     // Only the commit the commenter approved, which must still be the head (docs/submission-store.md,
     // "Security review of this plan", 1).
@@ -68,15 +87,21 @@ async function prepare() {
     if (!approved) refuse(NOT_APPROVED);
     if (approved !== sha) refuse(APPROVED_OLDER(approved!, sha));
   }
-  const files = await prFiles(token, repo, pr);
+  // The file list must be the head's: if it moved while being read, start again.
   if ((await getPull(token, repo, pr)).head.sha !== sha) refuse('The branch changed while it was being read. Comment `/verify` again.');
-  if (outsideData(files).length) {
-    if (fork) refuse(FORK_NOT_DATA);
-    none(); // not a data pull request: nothing to slim
+
+  const odd = oddNames(files);
+  if (odd.length) {
+    refuse(
+      PROBLEMS_MESSAGE(
+        odd.map((p) => `\`${showPath(p)}\` has a space, a hidden character or another character file names here don't use. Rename it (GitHub's website can leave an invisible character in a typed or pasted name)`),
+      ),
+    );
   }
 
   const read = (p: string) => gh<Uint8Array>(token, 'GET', `/repos/${repo}/contents/${apiPath(p)}?ref=${sha}`, undefined, 'application/vnd.github.raw');
   const planned = (await planSlim(files, read, cmd, { always: fork })) ?? none();
+  if (planned.problems.length) refuse(PROBLEMS_MESSAGE(planned.problems));
 
   {
     const problems = [...planned.contents]

@@ -214,6 +214,14 @@ So each pull request can be done without stopping to ask.
   review on #N, so the reviewer approves #N, then comments `/verify`; if the head has moved since
   the approval, the bot refuses and asks them to approve the latest commit. Job 2 reads #N's head
   again just before it commits and before it closes #N, and stops if it has changed.
+- **PRs 6 and 7, what is stored and what is refused** (found testing a fork made only on GitHub's
+  website, #93): each full photo is normalised before it's hashed and stored, as
+  `npm run images:normalise` would (upright, at most 2000px, JPEG, all metadata removed, GPS
+  included), since a contributor using only the website can't run it and `/verify` doesn't wait
+  for "Validate data". `/verify` refuses, saying why: a file name with a space or a hidden
+  character (the website can leave a U+200E in a typed name, and `report.md` plus one isn't a
+  report); a photo a report lists that isn't there; a full-size photo that isn't a .jpg; a photo
+  left in the commit with metadata.
 - **PR 7, the replacement:** its description carries the same marker. The commit credits the
   contributor as `Co-authored-by: <login> <<id>+<login>@users.noreply.github.com>`, the form web
   submissions use (worker/src/jobs.ts). The original is closed with a comment linking the

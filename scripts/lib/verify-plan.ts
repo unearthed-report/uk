@@ -43,6 +43,21 @@ export const isUnderData = (path: string) => UNDER_DATA.test(path);
 /** Every path a pull request file touches: its own, and the old one of a rename. */
 export const touchedPaths = (files: PrFile[]) => [...new Set(files.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]))];
 
+/**
+ * Paths with anything but letters, digits, `.`, `_`, `-` and `/`: every file in data/ fits that.
+ * GitHub's website can leave an invisible character (such as U+200E) in a typed or pasted file
+ * name, and `report.md` plus one isn't a report.
+ */
+export const oddNames = (files: PrFile[]) => touchedPaths(files).filter((p) => !/^[A-Za-z0-9._/-]+$/.test(p));
+
+/** A path with any hidden or unusual characters shown, for a comment. */
+export const showPath = (p: string) => JSON.stringify(p).slice(1, -1).replace(/[^\x21-\x7e]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+
+/** Why `/verify` won't act, as a comment: each problem, then what to do. */
+export const PROBLEMS_MESSAGE = (problems: string[]) =>
+  `Not verified, because:\n\n${problems.map((p) => `- ${p}`).join('\n')}\n\n` +
+  'Ask the contributor to fix these (on a branch in this repository, a maintainer can), then approve the latest commit if it is a fork, and comment `/verify` again. Nothing was changed.';
+
 /** Paths outside data/: `/verify` only slims data pull requests. */
 export const outsideData = (files: PrFile[]) => touchedPaths(files).filter((p) => !isUnderData(p));
 
