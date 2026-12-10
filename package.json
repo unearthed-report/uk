@@ -14,6 +14,7 @@
     "stop": "tsx scripts/stop.ts",
     "preview": "astro preview",
     "check": "astro check",
+    "lint:workflows": "s=0; actionlint || s=1; zizmor --offline .github/workflows || s=1; exit $s",
     "validate": "tsx scripts/validate.ts",
     "new:report": "tsx scripts/new-report.ts",
     "add:photos": "tsx scripts/add-photos.ts",

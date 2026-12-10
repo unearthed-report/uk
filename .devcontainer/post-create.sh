@@ -17,7 +17,7 @@ fi
 
 # OpenTofu for infra/ (the same version as .github/workflows/infra.yml), checked against its sums.
 TOFU_VERSION=$(sed -n 's/^  TOFU_VERSION: //p' .github/workflows/infra.yml)
-if [ -n "$TOFU_VERSION" ] && ! tofu version 2>/dev/null | grep -q "v$TOFU_VERSION"; then
+if [ -n "$TOFU_VERSION" ] && ! grep -q "v$TOFU_VERSION" <<< "$(tofu version 2>/dev/null || true)"; then
   tmp=$(mktemp -d)
   base="https://github.com/opentofu/opentofu/releases/download/v$TOFU_VERSION"
   file="tofu_${TOFU_VERSION}_linux_$(dpkg --print-architecture).tar.gz"
@@ -28,5 +28,8 @@ if [ -n "$TOFU_VERSION" ] && ! tofu version 2>/dev/null | grep -q "v$TOFU_VERSIO
   sudo install -m 0755 "$tmp/tofu" /usr/local/bin/tofu
   rm -rf "$tmp"
 fi
+
+# Workflow linters (npm run lint:workflows), pinned and checked; CI installs the same ones.
+bash scripts/install-workflow-linters.sh
 
 echo "node $(node --version), npm $(npm --version), $(tofu version | head -1)"

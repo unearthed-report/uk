@@ -4,7 +4,7 @@
 name: CI comment
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] never runs the PR's code; see above
     workflows: [CI]
     types: [completed]
 
@@ -46,6 +46,7 @@ jobs:
           [ "$pr_head" = "$HEAD_SHA" ] || { echo "Pull request #$number is at $pr_head, not the tested $HEAD_SHA; not commenting"; exit 0; }
           outcome=$(cat pr/outcome)
           if [ "$outcome" = "success" ]; then heading="✅ Data validation passed"; else heading="❌ Data validation found problems"; fi
+          # shellcheck disable=SC2016 # '```' is meant literally: a Markdown code fence.
           {
             echo "<!-- unearthed-validation -->"
             echo "### $heading"

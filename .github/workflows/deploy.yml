@@ -211,7 +211,7 @@ jobs:
         run: |
           ensure() {
             if out=$("$@" 2>&1); then echo "Created: ${*: -1}"
-            elif echo "$out" | grep -qiE 'already (exists|taken)|already have'; then echo "Exists: ${*: -1}"
+            elif grep -qiE 'already (exists|taken)|already have' <<< "$out"; then echo "Exists: ${*: -1}"
             else echo "$out"; exit 1; fi
           }
           ensure npx wrangler r2 bucket create unearthed-photos

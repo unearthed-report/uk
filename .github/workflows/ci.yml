@@ -79,6 +79,40 @@ jobs:
           fail-on-severity: high
           comment-summary-in-pr: never
 
+  # actionlint (with shellcheck for run: scripts) and zizmor (security problems) on the workflows:
+  # the same pinned linters as the dev container (scripts/install-workflow-linters.sh, which checks
+  # each download's SHA-256 and never runs it). They run with no network, as nobody, on a copy of
+  # .github/: they can't read the runner's files or memory (where its own tokens are), and have
+  # nowhere to send anything. No secrets or environment in this job, and only on pull requests,
+  # never on main or in the merge queue, where a runner could write caches that main uses.
+  workflows:
+    name: Lint workflows
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the linters
+        run: bash scripts/install-workflow-linters.sh
+      - name: Lint, sandboxed
+        run: |
+          dir=$(mktemp -d)
+          cp -R .github "$dir/"
+          chmod -R a+rX "$dir"
+          # shellcheck disable=SC2016 # The inner script is expanded by the sandboxed sh, not here.
+          sudo unshare --net -- setpriv --reuid=nobody --regid=nogroup --clear-groups -- sh -c '
+            cd "$1"
+            echo "actionlint $(actionlint -version | head -1), $(shellcheck --version | sed -n "s/^version: /shellcheck /p"), $(zizmor --version)"
+            s=0
+            actionlint -no-color .github/workflows/*.yml || s=1
+            zizmor --offline --no-progress .github/workflows || s=1
+            exit $s
+          ' sh "$dir"
+
   validate:
     name: Validate data
     runs-on: ubuntu-latest
