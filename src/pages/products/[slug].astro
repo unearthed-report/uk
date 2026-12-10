@@ -24,6 +24,7 @@ import { checkTitle, reportedPhrase, reportedTitle, reportFile, type PhotoRef, t
 import { servePhoto } from '../../lib/images';
 import { absoluteUrl, dataFileLink, paths, url } from '../../lib/links';
 import { listingAnchor } from '../../lib/already-reported';
+import { SITE } from '../../lib/site';
 import { buyerCount, evidencePhotos, evidenceSummary, groupFindings, groupListings, groupPassed, latestCheck, listingName, listingSummary, photoAlt, photoAlts } from '../../lib/product-page';
 import {
   CATEGORY_LABEL,
@@ -201,6 +202,14 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
                 ) : (
                   <p class="text-muted">Whether this is still on sale has not been checked recently.</p>
                 )}
+              </div>
+              <div class="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4" data-bought-this>
+                <p class="max-w-[48ch]">
+                  <strong>Bought this?</strong> From one of these listings or another one, your photos and findings add to the evidence.
+                </p>
+                <a class="btn btn-primary" href={`${paths.guide(SITE.submitApi ? 'submit/online' : 'submit')}#product=${p.id}`}>
+                  Add your report
+                </a>
               </div>
             </div>
             {(hero || p.heroVideo) && (
@@ -479,12 +488,6 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
                 </p>
               </Callout>
               )}
-              <Callout title="Seen this product elsewhere?">
-                <p>
-                  The same design is often sold under different names and listings. <a href={paths.guide('submit')}>Add your evidence</a> or a listing we
-                  have missed.
-                </p>
-              </Callout>
               <WatchForm product={p.id} />
               {!test && <DiscussBox product={p.id} />}
               <ShareLinks url={pageUrl} text={shareText} />

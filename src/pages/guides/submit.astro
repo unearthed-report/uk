@@ -51,7 +51,7 @@ const formUrl = newIssueUrl('submit-evidence.yml');
     )
   }
 
-  <h2>{SITE.submitApi ? 'Or: fill in a GitHub form' : 'The easy way: fill in a form'}</h2>
+  <h2 id="ways">{SITE.submitApi ? 'Or: fill in a GitHub form' : 'The easy way: fill in a form'}</h2>
   {
     formUrl ? (
       <p>

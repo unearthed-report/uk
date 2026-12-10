@@ -6,14 +6,16 @@
  * a submission API, the outcome and the website's name are counted (worker/src/events.ts).
  */
 import { paths, url } from '../lib/links';
-import { SITE } from '../lib/site';
+import { SITE, newIssueUrl } from '../lib/site';
 
 interface Props {
   /** What to suggest when it isn't recorded: the checks further down the page, or sending evidence. */
   next: 'checks' | 'submit';
 }
 const { next } = Astro.props;
-const submit = SITE.submitApi ? paths.guide('submit/online') : paths.guide('submit');
+// Where "send evidence" goes: the online form; else GitHub's form; else the ways to submit.
+const githubForm = SITE.submitApi ? undefined : newIssueUrl('submit-evidence.yml');
+const submit = SITE.submitApi ? paths.guide('submit/online') : (githubForm ?? `${paths.guide('submit')}#ways`);
 ---
 
 <section
@@ -25,6 +27,9 @@ const submit = SITE.submitApi ? paths.guide('submit/online') : paths.guide('subm
   data-search={paths.search()}
   data-submit={submit}
   data-online={SITE.submitApi ? '1' : ''}
+  data-github={githubForm ? '1' : ''}
+  data-products={url('product-index.json')}
+  data-product-base={url('products/')}
   data-submissions={paths.submissions()}
   data-checks={paths.guide('check-your-product')}
   data-next={next}
@@ -41,6 +46,7 @@ const submit = SITE.submitApi ? paths.guide('submit/online') : paths.guide('subm
       )
     }
   </p>
+  <p class="mt-2" data-slot="product-note" hidden></p>
   <form class="field" novalidate data-slot="form">
     <label for="already-reported-url">Listing link</label>
     <div class="flex gap-2">

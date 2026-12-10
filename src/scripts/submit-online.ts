@@ -17,6 +17,9 @@ const SESSION_KEY = 'unearthed-session';
 const LINK_KEY = 'unearthed-listing-link';
 /** The route chosen on the check (`#route=none|problems`), kept through sign-in like the link. */
 const ROUTE_KEY = 'unearthed-route';
+/** A product handed over by its page ("Bought this?", `#product=`): the report goes to it. Kept through sign-in. */
+const PRODUCT_KEY = 'unearthed-product';
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_PHOTOS = 12;
 const MAX_EDGE = 2000;
 const MAX_BYTES = 950_000;
@@ -117,9 +120,13 @@ export function startSubmitForm() {
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.get('session')) sessionStorage.setItem(SESSION_KEY, hash.get('session')!);
   if (hash.get('error')) status(slot(app, 'auth-error'), hash.get('error')!, 'error');
-  if (hash.has('session') || hash.has('error') || hash.has('url') || hash.has('route')) history.replaceState(null, '', location.pathname + location.search);
+  if (hash.has('session') || hash.has('error') || hash.has('url') || hash.has('route') || hash.has('product')) history.replaceState(null, '', location.pathname + location.search);
   const routeHandedOver = hash.get('route');
   if (routeHandedOver === 'none' || routeHandedOver === 'problems') sessionStorage.setItem(ROUTE_KEY, routeHandedOver);
+  const productHandedOver = hash.get('product');
+  if (productHandedOver && productHandedOver.length <= 120 && SLUG_RE.test(productHandedOver)) sessionStorage.setItem(PRODUCT_KEY, productHandedOver);
+  /** The product from "Bought this?": no suggestions or product fields while it's set. */
+  let pinned: ProductCandidate | null = null;
 
   let token = sessionStorage.getItem(SESSION_KEY);
   // A link from the check: remember it, as GitHub sign-in comes back to this page without it.
@@ -221,7 +228,8 @@ export function startSubmitForm() {
     if (data.existing) {
       newListing.hidden = true;
       showProductFields();
-      status(lookupStatus, `${data.marketplaceName} ${data.listingId} is already on Unearthed as “${data.existing.productName ?? data.existing.product}”. Your report will be added to it.`, 'ok');
+      const other = pinned && data.existing.product !== pinned.slug ? ` That isn’t “${pinned.name}”: if you think they’re the same product, say so under “In your own words”.` : '';
+      status(lookupStatus, `${data.marketplaceName} ${data.listingId} is already on Unearthed as “${data.existing.productName ?? data.existing.product}”. Your report will be added to it.${other}`, 'ok');
       if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.existing.product)) {
         const href = `${productBase}${data.existing.product}/#${listingAnchor(data.marketplace, data.listingId)}`;
         lookupStatus.append(' ', Object.assign(document.createElement('a'), { href, target: '_blank', textContent: 'See it (opens in a new tab)' }));
@@ -286,7 +294,7 @@ export function startSubmitForm() {
       .then((r) => (r.ok ? (r.json() as Promise<{ products?: ProductCandidate[] }>) : { products: [] }))
       .then((b) => b.products ?? [])
       .catch(() => []));
-  const chosenProduct = () => form.querySelector<HTMLInputElement>('input[name="existingProduct"]:checked')?.value ?? '';
+  const chosenProduct = () => pinned?.slug ?? form.querySelector<HTMLInputElement>('input[name="existingProduct"]:checked')?.value ?? '';
   const showProductFields = () => {
     productFields.hidden = newListing.hidden || !!chosenProduct();
     refreshHero();
@@ -296,6 +304,10 @@ export function startSubmitForm() {
   });
   async function updateMatches() {
     if (newListing.hidden) return;
+    if (pinned) {
+      matchBox.hidden = true;
+      return showProductFields();
+    }
     const all = await loadCandidates();
     const matches = withSimilar(
       findProductMatches(
@@ -327,6 +339,26 @@ export function startSubmitForm() {
     if (!matches.some((m) => m.slug === keep)) form.querySelector<HTMLInputElement>('input[name="existingProduct"][value=""]')!.checked = true;
     matchBox.hidden = !matches.length;
     showProductFields();
+  }
+
+  const pinBox = slot(app, 'pinned');
+  function unpin() {
+    pinned = null;
+    sessionStorage.removeItem(PRODUCT_KEY);
+    pinBox.hidden = true;
+    void updateMatches();
+  }
+  $(pinBox, '[data-action="unpin"]')!.addEventListener('click', unpin);
+  const pinnedSlug = sessionStorage.getItem(PRODUCT_KEY);
+  if (pinnedSlug) {
+    void loadCandidates().then((all) => {
+      const p = all.find((c) => c.slug === pinnedSlug);
+      if (!p) return unpin();
+      pinned = p;
+      Object.assign(slot(pinBox, 'pinned-name') as HTMLAnchorElement, { href: p.page, textContent: p.name });
+      pinBox.hidden = false;
+      void updateMatches();
+    });
   }
 
   // --- Optional AI help (worker/src/ai.ts) --------------------------------------------------------
@@ -739,6 +771,7 @@ export function startSubmitForm() {
         return status(submitStatus, err?.message ?? `Something went wrong (${r.status}).`, 'error');
       }
       showDone(r.body.submission as PublicSubmission);
+      unpin();
     } catch {
       showFallback(fallbackDefault);
       status(submitStatus, 'Couldn’t reach the submission service. Nothing was sent. Try again, or use GitHub’s form.', 'error');

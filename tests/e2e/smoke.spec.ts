@@ -204,6 +204,30 @@ test.describe('machine-readable outputs', () => {
   });
 });
 
+test('"Bought this?": the check says the listing will be added to that product, and hands the product on', async ({ page }) => {
+  await page.route('**/api/submissions', (r) => r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { submissions: [] } }));
+  await page.route('**/api/events/listing-check', (r) => r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } }));
+  // The guide page, as the product page links there when online submission is off.
+  await page.goto('guides/submit/#product=example-metal-desk-lamp');
+  const check = page.getByRole('region', { name: 'Is it already on Unearthed?' });
+  await expect(check.getByRole('link', { name: 'Black metal desk lamp sold as "X100"' })).toBeVisible();
+  const result = check.getByRole('status');
+
+  await check.getByLabel('Listing link').fill('https://www.ebay.co.uk/itm/999999999999');
+  await check.getByRole('button', { name: 'Check' }).click();
+  await expect(result).toContainText('A new listing of this product.');
+  await expect(result).toContainText('Your report will add it to “Black metal desk lamp sold as "X100"”.');
+  await expect(result).not.toContainText('Not on Unearthed yet.');
+  const send = result.getByRole('link', { name: /I found a problem|Send your evidence/ });
+  if (await check.getAttribute('data-online')) await expect(send).toHaveAttribute('href', /&route=problems&product=example-metal-desk-lamp$/);
+
+  // A listing already recorded under another product: says so.
+  await check.getByLabel('Listing link').fill('https://www.amazon.co.uk/dp/B0TEST0002');
+  await check.getByRole('button', { name: 'Check' }).click();
+  await expect(result).toContainText('Yes, it’s on Unearthed.');
+  await expect(result).toContainText('That’s not “Black metal desk lamp sold as "X100"”.');
+});
+
 test('checks whether a listing is already on Unearthed, and links to it', async ({ page }) => {
   const errors = trackErrors(page);
   // Built with a submission API, the check also asks it about evidence waiting to be checked, and counts the check.

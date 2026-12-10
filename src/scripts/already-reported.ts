@@ -6,7 +6,8 @@
  * With an API, each check is counted (worker/src/events.ts): the outcome, the website's name and,
  * on marketplaces we cover, the listing. Never the link itself.
  */
-import { checkListingLink, submitLinkFor, type CheckResult, type ListingIndex } from '../lib/already-reported';
+import { checkListingLink, githubFormLink, submitLinkFor, type CheckResult, type ListingIndex } from '../lib/already-reported';
+import type { ProductCandidate } from '../lib/product-match';
 
 interface PendingSubmission {
   id: string;
@@ -72,6 +73,28 @@ function setUp(root: HTMLElement) {
     }));
   input.addEventListener('focus', () => void loadIndex().catch(() => (index = null)), { once: true });
 
+  // From a product page's "Bought this?" (`#product=`): the listing is another one of it.
+  let product: ProductCandidate | undefined;
+  const slug = new URLSearchParams(location.hash.slice(1)).get('product');
+  const productReady =
+    slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && d.products
+      ? fetch(d.products)
+          .then((r) => (r.ok ? (r.json() as Promise<{ products?: ProductCandidate[] }>) : { products: [] }))
+          .then((b) => {
+            product = (b.products ?? []).find((p) => p.slug === slug);
+            if (!product) return;
+            // Its page here, not the index's absolute link to the live site.
+            const page = `${d.productBase}${product.slug}/`;
+            const note = root.querySelector<HTMLElement>('[data-slot="product-note"]')!;
+            note.replaceChildren('Adding a listing of ', el('a', { href: page, textContent: product.name }), '. Paste the link to the listing you bought it from.');
+            note.hidden = false;
+          })
+          .catch(() => undefined)
+      : Promise.resolve();
+  /** Where to send evidence for this listing: the online form, GitHub's form, or the ways to submit. */
+  const evidence = (canonicalUrl: string, route?: 'problems' | 'none') =>
+    d.online ? submitLinkFor(d.submit!, canonicalUrl, route, product?.slug) : d.github ? githubFormLink(d.submit!, canonicalUrl) : d.submit!;
+
   const show = (tone: 'error' | null, ...nodes: (Node | string)[]) => {
     if (tone) out.dataset.tone = tone;
     else delete out.dataset.tone;
@@ -102,6 +125,7 @@ function setUp(root: HTMLElement) {
       index = null;
       return show('error', 'Couldn’t load the list of listings just now. Please try again, or ', el('a', { href: d.search!, textContent: 'search Unearthed' }), ' instead.');
     }
+    await productReady;
     const r = checkListingLink(input.value, idx);
     record(d.api, r);
     if (r.kind === 'problem') {
@@ -125,7 +149,7 @@ function setUp(root: HTMLElement) {
           'p',
           { className: 'mt-3 flex flex-wrap gap-2' },
           ...(page ? [el('a', { className: 'btn btn-primary', href: page, textContent: 'See what was checked' })] : []),
-          el('a', { className: 'btn btn-secondary', href: submitLinkFor(d.submit!, r.canonicalUrl, d.online ? 'problems' : undefined), textContent: 'Found a problem? Send evidence' }),
+          el('a', { className: 'btn btn-secondary', href: evidence(r.canonicalUrl, 'problems'), textContent: 'Found a problem? Send evidence' }),
         ),
       );
     }
@@ -133,31 +157,39 @@ function setUp(root: HTMLElement) {
     if (r.kind === 'recorded') {
       const page = ownPage(r.entry.page);
       const reports = `${r.entry.reports} report${r.entry.reports === 1 ? '' : 's'}`;
+      const other = product && r.entry.product !== product.slug;
       return show(
         null,
         el('p', {}, el('strong', { textContent: 'Yes, it’s on Unearthed.' }), ` ${what} is recorded under “${r.entry.name}”, with ${reports}. ${statusLine(r)}`.trimEnd()),
+        ...(other
+          ? [el('p', { className: 'mt-2' }, `That’s not “${product!.name}”. Your report will be added to “${r.entry.name}”; if you think they’re the same product, say so in your report.`)]
+          : []),
         ...(r.entry.fixedSince ? [el('p', { className: 'mt-2' }, el('strong', { textContent: 'Since fixed?' }), ` A later check, on ${date(r.entry.fixedSince)}, found no problems. The original report is still shown.`)] : []),
         el(
           'p',
           { className: 'mt-3 flex flex-wrap gap-2' },
           ...(page ? [el('a', { className: 'btn btn-primary', href: page, textContent: 'See the evidence' })] : []),
-          el('a', { className: 'btn btn-secondary', href: submitLinkFor(d.submit!, r.canonicalUrl), textContent: 'Add your evidence' }),
+          el('a', { className: 'btn btn-secondary', href: evidence(r.canonicalUrl), textContent: 'Add your evidence' }),
         ),
         el('p', { className: 'mt-2 text-sm', textContent: 'Bought one too? Your photos and what the seller told you still help: more reports are harder to ignore.' }),
       );
     }
 
-    const submitHere = submitLinkFor(d.submit!, r.canonicalUrl, d.online ? 'problems' : undefined);
+    const submitHere = evidence(r.canonicalUrl, 'problems');
     show(
       null,
-      el('p', {}, el('strong', { textContent: 'Not on Unearthed yet.' }), ` We haven’t recorded ${what}.`),
-      el(
-        'p',
-        { className: 'mt-2' },
-        'The same product is often sold under other listings and brand names, so also ',
-        el('a', { href: d.search!, textContent: 'search by its name or model code' }),
-        '.',
-      ),
+      ...(product
+        ? [el('p', {}, el('strong', { textContent: 'A new listing of this product.' }), ` We haven’t recorded ${what} yet. Your report will add it to “${product.name}”.`)]
+        : [
+            el('p', {}, el('strong', { textContent: 'Not on Unearthed yet.' }), ` We haven’t recorded ${what}.`),
+            el(
+              'p',
+              { className: 'mt-2' },
+              'The same product is often sold under other listings and brand names, so also ',
+              el('a', { href: d.search!, textContent: 'search by its name or model code' }),
+              '.',
+            ),
+          ]),
       d.next === 'checks'
         ? el('p', { className: 'mt-2' }, 'Do the checks below. If it fails any of them, please ', el('a', { href: submitHere, textContent: 'send your evidence' }), '.')
         : el('p', { className: 'mt-2' }, 'Haven’t checked it yet? ', el('a', { href: d.checks!, textContent: 'Do the unplugged checks' }), ' first.'),
@@ -166,8 +198,8 @@ function setUp(root: HTMLElement) {
             'p',
             { className: 'mt-3 flex flex-wrap gap-2' },
             // The two routes through the form, as on the form itself.
-            el('a', { className: 'btn btn-ok', href: submitLinkFor(d.submit!, r.canonicalUrl, 'none'), textContent: 'No problems found' }),
-            el('a', { className: 'btn btn-primary', href: submitLinkFor(d.submit!, r.canonicalUrl, 'problems'), textContent: 'I found a problem' }),
+            el('a', { className: 'btn btn-ok', href: evidence(r.canonicalUrl, 'none'), textContent: 'No problems found' }),
+            el('a', { className: 'btn btn-primary', href: evidence(r.canonicalUrl, 'problems'), textContent: 'I found a problem' }),
           )
         : el('p', { className: 'mt-3 flex flex-wrap gap-2' }, el('a', { className: d.next === 'checks' ? 'btn btn-secondary' : 'btn btn-primary', href: submitHere, textContent: 'Send your evidence' })),
     );
