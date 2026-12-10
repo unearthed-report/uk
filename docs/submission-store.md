@@ -1,6 +1,6 @@
 # Design: web submissions, limits and photos
 
-Status: being built (from 2026-12-09). Phases 1 and 2 done (#74–#77); phase 3's PRs 5–8 done (#78, #79, #92, #101). `/verify` has run on a web submission, PR 6 has slimmed a hand-made pull request (#88), and PR 7 has replaced a fork's pull request (#93 by #97). Since PR 8, the merge queue refuses anything `/verify` hasn't been through. Submissions can be tried end to end with the test shop (#82, #85; worker/README.md). CLAUDE.md's "Next" list points here.
+Status: phases 1–3 done (#74–#79, #92, #101); phase 4 waits for the account move in [releases-and-environments.md](releases-and-environments.md). `/verify` has run on a web submission, PR 6 has slimmed a hand-made pull request (#88), and PR 7 has replaced a fork's pull request (#93 by #97). Since PR 8, the merge queue refuses anything `/verify` hasn't been through. Submissions can be tried end to end with the test shop (#82, #85; worker/README.md). CLAUDE.md's "Next" list points here.
 The account is on Workers Paid ($5 a month), which includes Durable Objects.
 
 ## Target architecture
@@ -162,7 +162,7 @@ photos merges with previews only, through `/verify`.
 
 ### Phase 4: the submission store
 
-May wait until after the account move (see "Open questions"); decide when phase 3 is done.
+After the account move (decided 2026-12-10; phase 6 of [releases-and-environments.md](releases-and-environments.md)), so its data is made in the new account and needn't be moved.
 
 | PR | What | Where | Done |
 |---|---|---|---|
