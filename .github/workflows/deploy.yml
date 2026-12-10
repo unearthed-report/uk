@@ -75,13 +75,13 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "Deploying $TAG ($(jq -r .kind release.json)), built from $commit."
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.which.outputs.commit }}
-          fetch-depth: 0
-          persist-credentials: false
+      # No checkout: the files changed come from GitHub's compare API, so nothing from the release's
+      # commit is on the runner.
       - id: diff
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMMIT: ${{ steps.which.outputs.commit }}
           WORKER_ON: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
           WORKER: ${{ inputs.worker }}
         run: |
@@ -95,8 +95,18 @@ jobs:
               # With its own user agent: Cloudflare turns away curl's default one from CI runners.
               live=$(curl -sf -A unearthed-deploy "$API_URL/api/version" | jq -r '.commit // empty' || true)
               echo "Worker live at ${live:-unknown}."
-              if [ -z "$live" ] || ! git cat-file -e "$live^{commit}" 2>/dev/null \
-                || [ -n "$(git diff --name-only "$live" HEAD | grep -E "$worker_inputs")" ]; then worker=true; fi
+              # Both commits are on main, so one is the other's ancestor. Compare from the older to the
+              # newer: the API's three-dot compare lists no files the other way (a rollback). Anything
+              # else (unknown or diverged commits, an API error, 300 files or more, where the API stops
+              # listing) deploys the Worker.
+              status=$(gh api "repos/$REPO/compare/$live...$COMMIT" --jq .status 2>/dev/null) || status=error
+              case "$status" in
+                identical) files= ;;
+                ahead) files=$(gh api "repos/$REPO/compare/$live...$COMMIT" --jq '.files | if length >= 300 then "*" else .[] | .filename, (.previous_filename // empty) end') || files='*' ;;
+                behind) files=$(gh api "repos/$REPO/compare/$COMMIT...$live" --jq '.files | if length >= 300 then "*" else .[] | .filename, (.previous_filename // empty) end') || files='*' ;;
+                *) files='*' ;;
+              esac
+              if [ -z "$live" ] || [ "$files" = '*' ] || grep -qE "$worker_inputs" <<< "$files"; then worker=true; fi
             fi
           fi
           echo "worker=$worker" >> "$GITHUB_OUTPUT"
