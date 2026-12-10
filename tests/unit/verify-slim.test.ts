@@ -95,7 +95,7 @@ describe('planSlim', () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it('lists what stops it: a missing photo, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
+  it('lists what stops it: a missing photo, an unlisted one, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
     const png = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#777' } }).png().toBuffer();
     const files: Record<string, Uint8Array> = {
       [`${DIR}/report.md`]: new TextEncoder().encode(
@@ -111,14 +111,17 @@ describe('planSlim', () => {
       if (p === onMain) return new Uint8Array(await jpeg(400, 300));
       throw new Error('GET: 404 Not Found');
     };
+    list.push({ filename: `${DIR}/photos/green.png`, status: 'added' });
+    files[`${DIR}/photos/green.png`] = await jpeg(400, 300);
     const plan = (await planSlim(list, read, { level: 'reviewed' }, { always: true }))!;
     expect(plan.problems).toEqual([
       `\`${DIR}/report.md\` lists \`01-plug.jpg\`, but there's no \`${DIR}/photos/01-plug.jpg\``,
       `\`${DIR}/photos/02-big.png\` is a full-size photo but not a .jpg: replace it with a JPEG, and its name in report.md`,
+      `\`${DIR}/photos/green.png\` isn't one of the photos \`${DIR}/report.md\` lists: list it there, or remove it`,
       `\`${DIR}/photos/03-small.jpg\` has metadata (EXIF, XMP or IPTC, which can include where it was taken)`,
     ]);
     // Problems are reported even with nothing to slim, on a branch in this repository too.
-    expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(3);
+    expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(4);
   });
 
   it('still plans a fork’s replacement with nothing to slim, with the level set', async () => {

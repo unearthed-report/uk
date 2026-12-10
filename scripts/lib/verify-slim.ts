@@ -39,8 +39,9 @@ export interface Planned {
  * normalised as `npm run images:normalise` would (upright, at most 2000px, JPEG, every bit of
  * metadata, GPS included, removed): that is what's stored in R2 and hashed, so a contributor who
  * only used GitHub's website can't publish their location by mistake.
- * `problems` lists what stops it: a photo a report lists that isn't there, a full photo that isn't
- * a JPEG, or a photo left in the commit with metadata. Null if no photo needs
+ * `problems` lists what stops it: a photo a report lists that isn't there, a photo the pull request
+ * adds that its report doesn't list, a full photo that isn't a JPEG, or a photo left in the commit
+ * with metadata. Null if no photo needs
  * slimming (then `/verify` only sets the level, as before), unless `always` (a fork's pull
  * request, which is replaced whether or not it has photos to slim, since the App can't push to it).
  */
@@ -77,6 +78,24 @@ export async function planSlim(files: PrFile[], read: (path: string) => Promise<
     }
     contents.set(reportPath, new TextEncoder().encode(text));
   }
+  // Every photo the pull request adds must be one its report lists: an unlisted one wouldn't be
+  // shown, or slimmed, and nobody would be asked to check it.
+  const listedBy = new Map<string, Set<string>>();
+  for (const f of live) {
+    const m = /^(data\/reports\/\d{4}\/[^/]+\/)photos\/([^/]+)$/.exec(f.filename);
+    if (!m) continue;
+    const [, dir, file] = m as unknown as [string, string, string];
+    let listed = listedBy.get(dir);
+    if (!listed) {
+      const reportPath = `${dir}report.md`;
+      const bytes = contents.get(reportPath) ?? (await read(reportPath).catch(() => undefined));
+      const photos = bytes ? front(new TextDecoder().decode(bytes))?.photos : undefined;
+      listed = new Set(Array.isArray(photos) ? photos.flatMap((p: { file?: unknown }) => (typeof p?.file === 'string' ? [p.file] : [])) : []);
+      listedBy.set(dir, listed);
+    }
+    if (!listed.has(file)) problems.push(`\`${f.filename}\` isn't one of the photos \`${dir}report.md\` lists: list it there, or remove it`);
+  }
+
   // Previews are made without metadata; anything else the commit would carry must have none either.
   for (const [p, bytes] of contents) {
     if (!/\.(jpe?g|png)$/i.test(p) || [...photos.values()].some((x) => x.path === p)) continue;
