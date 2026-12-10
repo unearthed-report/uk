@@ -8,6 +8,9 @@ markings: []
 submitted: 2026-12-09
 submitted_by: "@robug933"
 verification: reviewed
+video:
+  url: https://www.youtube.com/watch?v=C0DPdy98e4c
+  caption: A test video, to try videos in the test shop.
 photos:
   - file: 01-product-green.jpg
     caption: green
