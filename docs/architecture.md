@@ -33,6 +33,7 @@ flowchart LR
     prs["Pull requests<br/>+ merge queue"]
     actions["Actions<br/>ci · deploy · release · photos<br/>verify · slim · fuzz<br/>remove-photo · infra"]
     pages["GitHub Pages<br/>static site"]
+    discussions["Discussions<br/>one per product,<br/>on the first request"]
     releases[("Releases<br/>site + Worker, attested")]
     subapp{{"Submission App"}}
     revapp{{"Review App"}}
@@ -41,7 +42,8 @@ flowchart LR
   market["Marketplaces<br/>+ Wayback Machine"]
 
   reader --> proxy --> pages
-  reader -- "search, watch, is it on Unearthed?" --> worker
+  reader -- "search, watch, discuss,<br/>is it on Unearthed?" --> worker
+  reader -. "sent on to" .-> discussions
   webc -- "sign in, look up, submit" --> worker
   handc -- "full photos in photos/" --> prs
   reviewer -- "approve, /verify" --> prs
@@ -54,7 +56,8 @@ flowchart LR
   worker -.-> email
   worker --> ae
   worker -- "lookups, daily checks" --> market
-  worker -- "opens PRs as" --> subapp --> prs
+  worker -- "opens PRs and discussions as" --> subapp --> prs
+  subapp --> discussions
   revapp -- "webhooks" --> worker
   worker -- "Review rules check as" --> revapp
 
@@ -83,6 +86,7 @@ environments) are in [infra/](../infra/README.md). The Worker's own bindings are
 | Limits (`submit:<user>:<day>`, `global:<hour>`, email, AI and contact counters) and the GitHub write pace | KV `RATE_LIMIT` |
 | Product embeddings; health times | KV `AI_INDEX` |
 | Product watches and their confirmations | KV `WATCHES` |
+| Each product's discussion | GitHub Discussions, found by a marker at the end of the body; each data centre's cache keeps the address for a day |
 | Per-IP limits per minute | Rate Limiting bindings |
 | Counts for stats | Analytics Engine |
 

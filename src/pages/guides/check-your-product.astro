@@ -26,7 +26,7 @@ import { paths } from '../../lib/links';
     <li>A phone camera.</li>
     <li>A small screwdriver for the plug top.</li>
     <li>
-      For the earth check: a basic digital multimeter with a continuity (beep) or resistance (Ω) setting. They cost about £10 to £20. A plug-in socket tester
+      For the earth and wiring checks: a basic digital multimeter with a continuity (beep) or resistance (Ω) setting. They cost about £10 to £20. A plug-in socket tester
       won’t do this check.
     </li>
   </ul>
@@ -41,6 +41,11 @@ import { paths } from '../../lib/links';
   </p>
   <p>
     Also note any CE or UKCA mark, and whether a manufacturer or UK importer name and postal address is given anywhere on the product, box or instructions.
+  </p>
+  <p>
+    <strong>No label with the voltage, a model number and, on a lamp, the maximum bulb wattage?</strong> A CE mark or a “QC passed” sticker isn’t a rating label.
+    See <a href={paths.hazard('rating-label-missing')}>rating label missing</a>. Look for a voltage stamped on the lampholder and switch too: 110 V to 125 V means
+    they are <a href={paths.hazard('wrong-voltage-parts')}>not rated for UK mains</a>.
   </p>
 
   <h2>2. Look at the plug</h2>
@@ -80,7 +85,21 @@ import { paths } from '../../lib/links';
   </p>
   <p>Photograph the reading with both probes visibly in place. This one photo is the strongest evidence there is.</p>
 
-  <h2>5. Photograph everything</h2>
+  <h2>5. Check the switch and lampholder wiring</h2>
+  <p>With the product still unplugged and the bulb removed, use the meter on continuity again. The live pin is marked L on many plugs; if the plug top opens, it is the pin the brown wire goes to.</p>
+  <ul>
+    <li>
+      <strong>Switch off:</strong> touch one probe to the live pin and the other to each contact inside the lampholder. Nothing should beep. A beep means the
+      switch is in the neutral, and the lampholder stays live when the lamp is off.
+    </li>
+    <li>
+      <strong>Screw-in lampholder, switch on:</strong> the neutral pin should beep to the screw thread, and the live pin to the small contact at the bottom. The
+      other way round means live and neutral are swapped.
+    </li>
+  </ul>
+  <p>Either one is <a href={paths.hazard('polarity-or-switch-fault')}>wired the wrong way round</a>. Photograph each reading with the switch in shot.</p>
+
+  <h2>6. Photograph everything</h2>
   <p>
     Take clear, well-lit photos: the product as delivered, the rating label and markings, the plug face, the plug opened, the meter test, the box, and a
     screenshot of the listing. The <a href={paths.guide('evidence-standard')}>evidence standard</a> lists what each finding needs.
@@ -96,7 +115,10 @@ import { paths } from '../../lib/links';
       <tr><td>No fuse, a dummy fuse, or 13 A on a lamp</td><td><a href={paths.hazard('fuse-missing-or-wrong')}>Fuse missing or wrong</a> (critical)</td></tr>
       <tr><td>Live and neutral pins without black sleeves</td><td><a href={paths.hazard('pin-sleeves-missing')}>Pins not sleeved</a> (serious)</td></tr>
       <tr><td>No BS 1363 marking, or a foreign plug with a travel adaptor</td><td><a href={paths.hazard('plug-not-bs1363')}>Plug not BS 1363</a> (serious)</td></tr>
+      <tr><td>Lampholder live with the switch off, or the screw thread on live</td><td><a href={paths.hazard('polarity-or-switch-fault')}>Wired the wrong way round</a> (critical)</td></tr>
+      <tr><td>Lampholder, switch or bulb marked 110 V to 125 V</td><td><a href={paths.hazard('wrong-voltage-parts')}>Parts not rated for UK mains</a> (serious)</td></tr>
       <tr><td>No importer name and address</td><td><a href={paths.hazard('missing-trader-markings')}>Missing trader markings</a></td></tr>
+      <tr><td>No voltage, model number or maximum bulb wattage on the product</td><td><a href={paths.hazard('rating-label-missing')}>Rating label missing</a></td></tr>
     </tbody>
   </table>
   <p>The full list is on the <a href={paths.hazards()}>hazards page</a>.</p>

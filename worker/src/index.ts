@@ -37,7 +37,8 @@ import { parseListingUrl } from '../../src/lib/marketplaces.ts';
 import data from './generated/data.json' with { type: 'json' };
 import { apiOrigin, siteOrigin, type Env, type SubmissionMessage } from './env.ts';
 import { MESSAGES, accountOldEnough, accountTooNewMessage, capacity, fallbackUrl, recordSubmission, underAccountLimit } from './capacity.ts';
-import { GitHubError, installationToken, pullRequestsBy, readFile, githubFields } from './github.ts';
+import { DISCUSSION_PERMISSIONS, GitHubError, installationToken, pullRequestsBy, readFile, githubFields } from './github.ts';
+import { discussRequest } from './discuss.ts';
 import { runListingChecks } from './checks.ts';
 import { removeUnpublishedPhotos } from './cleanup.ts';
 import { acceptSubmission, handleMessage } from './jobs.ts';
@@ -433,6 +434,12 @@ const routes: Record<string, Handler> = {
   'POST /api/watch': (req, env) => watchRequest(req, env, async (slug) => (await productsFromSite(env)).find((p) => p.slug === slug)),
   'POST /api/watch/confirm': confirmRequest,
   'POST /api/watch/stop': stopRequest,
+  'POST /api/discuss': (req, env) =>
+    discussRequest(req, env, {
+      findProduct: async (slug) => (await productsFromSite(env)).find((p) => p.slug === slug),
+      token: () => installationToken(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY, env.GITHUB_REPO, DISCUSSION_PERMISSIONS),
+      cached: (name, make) => edgeCached(env, name, make),
+    }),
   'POST /api/email/stop-submission': stopSubmissionRequest,
   'POST /api/github/webhook': webhookRequest,
 };

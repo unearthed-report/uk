@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Smoke tests against a built site. Build first, with the same BASE_PATH:
- *   DATA_DIR=tests/fixtures/valid BUILD_DATE=2026-12-01 BASE_PATH=/unearthed SUBMIT_API=https://submit.test npm run build
+ *   DATA_DIR=tests/fixtures/valid BUILD_DATE=2026-12-01 BASE_PATH=/unearthed SUBMIT_API=https://submit.test \
+ *     REPO_URL=https://github.com/example/unearthed npm run build
  *   BASE_PATH=/unearthed npm run test:e2e
  */
 const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');

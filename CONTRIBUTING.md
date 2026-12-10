@@ -37,7 +37,10 @@ good evidence looks like. The technical part is at the end.
 | `insulated-earth-pin-on-class-i` | The plug face close up, the metal body, and the rating label. |
 | `fuse-missing-or-wrong` | The fuse in place with its rating readable (or the empty holder). |
 | `pin-sleeves-missing` / `plug-not-bs1363` | The plug from the side and the face, showing pins and markings. |
+| `polarity-or-switch-fault` | Each meter reading with the probes, the switch and the display in shot: the live pin to each lampholder contact with the switch off, and for a screw-in lampholder, which pin connects to the thread. |
+| `wrong-voltage-parts` | Each voltage marking close up and readable: lampholder, switch, any bulb supplied. |
 | `missing-trader-markings` | Every label, all sides of the box, and the instructions. |
+| `rating-label-missing` | Every label and marking on the product, and every side of it, so the gaps show. |
 | `listing-misleading` | A dated screenshot of the claim, plus an archive.org link in the listing's `checks`. |
 
 Always include: the product as delivered, its rating label, and a screenshot of the listing.
