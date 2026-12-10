@@ -12,7 +12,7 @@
  *   GET  /api/submissions          → every submission still in progress (queued, waiting, failed, open pull request)
  *   GET  /api/submissions/<id>     → one submission's progress
  *   GET  /photos/<sha256>.jpg      → a full-size evidence photo (older links; new ones point at PHOTOS_URL, see photos.ts)
- *   GET  /api/version              → { commit }: what's deployed (the deploy workflow compares against it)
+ *   GET  /api/version              → { commit, release }: what's deployed (the deploy workflow compares commits; the site's footer shows the release)
  *   GET  /api/health               → when each cron job last ran; 503 if one is late (health.ts, the Health workflow)
  *   POST /api/events/listing-check → a beacon from "Is it already on Unearthed?": outcome and website, never the link (events.ts)
  *   POST /api/github/webhook       → the review App's webhooks (signed by GitHub): post the "Review rules" check (review-rules.ts)
@@ -424,7 +424,7 @@ const routes: Record<string, Handler> = {
   'GET /api/me': me,
   'GET /api/me/submissions': mySubmissions,
   'GET /api/status': status,
-  'GET /api/version': async (_req, env) => json({ commit: env.GIT_COMMIT || null }, 200, NO_STORE),
+  'GET /api/version': async (_req, env) => json({ commit: env.GIT_COMMIT || null, release: env.RELEASE_TAG || null }, 200, NO_STORE),
   'GET /api/health': healthRequest,
   'GET /api/submissions': submissionsList,
   'POST /api/lookup': lookup,

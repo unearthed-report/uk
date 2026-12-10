@@ -21,6 +21,7 @@
     // at <API_URL>/photos/ (see src/photos.ts).
     "PHOTOS_URL": "",
     "GIT_COMMIT": "",
+    "RELEASE_TAG": "",
     "GITHUB_REPO": "OWNER/REPO",
     "GITHUB_BASE_BRANCH": "main",
     "DATA_PATH": "data",

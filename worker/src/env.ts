@@ -62,6 +62,8 @@ export interface Env {
   SUBMIT_PAGE: string;
   /** The git commit this Worker was deployed from (set by the deploy workflow). */
   GIT_COMMIT?: string;
+  /** The release this Worker was deployed from, e.g. v2026.12.10.3 (set by the deploy workflow). */
+  RELEASE_TAG?: string;
   /** This Worker's public origin, e.g. https://api.unearthed.org.uk. */
   API_URL?: string;
   /**

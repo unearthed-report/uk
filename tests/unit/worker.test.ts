@@ -1428,6 +1428,15 @@ describe('worker HTTP handler', () => {
     expect((await h.call('GET', `/api/submissions/${id}`, undefined, {})).body.submission.state).toBe('merged');
   });
 
+  it('says which commit and release are deployed', async () => {
+    const h = await harness();
+    expect((await h.call('GET', '/api/version', undefined, {})).body).toEqual({ commit: null, release: null });
+    Object.assign(h.env, { GIT_COMMIT: 'abc1234def', RELEASE_TAG: 'v2026.12.10.3' });
+    const { res, body } = await h.call('GET', '/api/version', undefined, {});
+    expect(body).toEqual({ commit: 'abc1234def', release: 'v2026.12.10.3' });
+    expect(res.headers.get('Cache-Control')).toContain('no-store');
+  });
+
   it('sends security headers on every response', async () => {
     const h = await harness();
     for (const [method, path] of [['GET', '/api/version'], ['GET', '/nope'], ['OPTIONS', '/api/submit'], ['GET', '/auth/login']] as const) {

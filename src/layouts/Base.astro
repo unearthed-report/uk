@@ -5,6 +5,7 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { absoluteUrl, paths, url } from '../lib/links';
 import { SHOW_DRAFTS } from '../lib/site-data';
+import { SITE } from '../lib/site';
 
 interface Props {
   title: string;
@@ -37,6 +38,8 @@ const nav = [
   { href: paths.about(), label: 'About' },
 ];
 const current = Astro.url.pathname;
+// The footer's version line: this site's release, and the API's (asked for once the footer is seen).
+const releaseUrl = SITE.release && SITE.repoUrl ? `${SITE.repoUrl}/releases/tag/${SITE.release}` : undefined;
 ---
 
 <!doctype html>
@@ -169,11 +172,32 @@ const current = Astro.url.pathname;
           Nothing here is legal or professional electrical advice. If you’re worried about a product, stop using it.
           <a href={`${paths.about('legal')}#checks`}>What we check, and what we don’t</a>.
         </p>
+        <p class="mt-3 text-xs text-muted" data-version>
+          Site {releaseUrl ? <a href={releaseUrl}>{SITE.release}</a> : (SITE.release ?? 'development build')}{SITE.commit && ` (${SITE.commit})`}
+          {SITE.submitApi && <span> · API <span data-api-version={`${SITE.submitApi}/api/version`}>…</span></span>}
+        </p>
       </div>
       <div class="hazard-stripes h-1" aria-hidden="true"></div>
     </footer>
 
     <script>
+      // The API's release, asked for only once the footer is on screen. Any failure just says so.
+      const apiVersion = document.querySelector<HTMLElement>('[data-api-version]');
+      if (apiVersion) {
+        const seen = new IntersectionObserver(async (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          seen.disconnect();
+          try {
+            const res = await fetch(apiVersion.dataset.apiVersion!, { signal: AbortSignal.timeout(5000) });
+            const v = (await res.json()) as { release?: string | null; commit?: string | null };
+            apiVersion.textContent = v.release || v.commit?.slice(0, 7) || 'unknown';
+          } catch {
+            apiVersion.textContent = 'unavailable';
+          }
+        });
+        seen.observe(apiVersion);
+      }
+
       const btn = document.getElementById('theme-toggle');
       btn?.addEventListener('click', () => {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
