@@ -33,6 +33,7 @@ The merge queue waits for every required check: Validate data, Test and build, P
   - **Still stuck:** set `review_rules_required = false` in a pull request, and merge it as an admin with "Merge without waiting for requirements". The infra apply then removes the requirement.
 - **A queued group never gets a check:** the queue drops it after `check_response_timeout_minutes` (60). Re-queue the pull request.
 - **CodeQL blocks a pull request** that was retargeted from another branch: push a new commit to start a scan.
+- **CodeQL blocks a pull request with "new alerts"**: see [Code scanning alerts](#code-scanning-alerts).
 
 ## Website submissions are failing
 
@@ -84,3 +85,35 @@ Rotate it straight away. [credentials.md](credentials.md) says where each one li
 | **Sunday fuzz run** (fuzz.yml) | The photo metadata stripper broke a property on some input. The run prints the smallest such input and a seed. Treat it as a possible security problem: fix it in a pull request whose description stays neutral until it merges, as SECURITY.md asks, and add the input as a plain test. |
 | **Monday infra drift check** | Read-only (the `infra-plan` environment). Fails if a setting was changed by hand. Change `infra/` to match, or run the workflow by hand to put it back (that run's apply waits for your approval). |
 | **Daily release** (05:17 UTC, release.yml) | A new release of `main`, then its deploy, to keep published counters current. A failure leaves yesterday's site up. |
+| **Weekly Scorecard** (Tuesday 04:41 UTC, and when branch protection changes) | Its findings appear as code scanning alerts. A failed run changes nothing else. |
+
+## Code scanning alerts
+
+CodeQL (default setup, "extended" queries) scans every pull request and main. OpenSSF Scorecard
+scans main weekly. Both report to **Security → Code scanning**. A pull request with a new CodeQL alert
+in the lines it changes can't merge until the alert is fixed or dismissed. Before pushing a workflow
+change, `npm run lint:workflows` finds most of what CodeQL's Actions queries would.
+
+- **Fix it** if the code really can go wrong. Fixed alerts close by themselves on the next scan of
+  main. Scorecard only scans weekly; run **Actions → Scorecard → Run workflow** to close its alerts sooner.
+- **Dismiss it** (on the alert, or `gh api -X PATCH repos/unearthed-report/uk/code-scanning/alerts/<n> -f state=dismissed -f dismissed_reason="won't fix" -f dismissed_comment="…"`)
+  only with a comment saying why. Reasons: `false positive`, `won't fix`, `used in tests`.
+- **Moved code shows as a new alert.** An alert dismissed before comes back when its lines move;
+  dismiss it again with the same reason.
+- **Don't describe an unfixed weakness** in commit messages or pull request text; the repository is public.
+
+Dismissed on purpose (2026-12-10):
+
+| Alert | Why |
+|---|---|
+| CodeQL `js/http-to-file-access` in [scripts/lib/photo-store.ts](../scripts/lib/photo-store.ts) (#8, #17) | The file name must be a SHA-256 and the bytes are checked against it before writing. |
+| CodeQL `js/http-to-file-access` in [scripts/verify-slim.ts](../scripts/verify-slim.ts) (#19) | `/verify`'s prepare job writes the plan and the pull request's bytes as an artifact for the next jobs. |
+| CodeQL `js/file-access-to-http` in [scripts/lib/verify-github.ts](../scripts/lib/verify-github.ts) (#18) | `/verify`'s commit job sends the pull request's own files, read from that plan, back to GitHub. |
+| CodeQL `js/regex/missing-regexp-anchor` in [scripts/lib/marketplaces/index.ts](../scripts/lib/marketplaces/index.ts) (#9) | Strips a shop-name suffix from a page title; never used to check a URL. |
+| Scorecard **Branch-Protection** (#10) | Approval is enforced by the App's Review rules check ([reviewing.md](reviewing.md)), not GitHub's branch settings. Admin bypass is kept for emergencies. |
+| Scorecard **Code-Review** (#14) | Earlier single-maintainer pull requests. Rises as reviewed pull requests build up. |
+| Scorecard **Maintained** (#13) | Repository under 90 days old. Clears by itself. |
+
+Scorecard **Fuzzing** (#12) and **CII-Best-Practices** (#15) were dismissed as not pursued, but both
+are now in place (fuzz.yml; the Best Practices badge in the README). Reopen them so Scorecard's next
+run can close them.
