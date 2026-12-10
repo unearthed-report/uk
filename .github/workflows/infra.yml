@@ -178,8 +178,8 @@ jobs:
             exit 1
           fi
       # Settings with no provider resource, set by the apply job from infra/'s outputs: which outside
-      # pull requests need approval before their workflows run, and CodeQL's query suite ("extended"
-      # adds security queries).
+      # pull requests need approval before their workflows run, CodeQL's query suite ("extended"
+      # adds security queries), and immutable releases.
       - name: Repository settings
         id: settings
         env:
@@ -196,6 +196,10 @@ jobs:
           suite=$(gh api "repos/$REPO/code-scanning/default-setup" -q .query_suite)
           if [ "$suite" != "$(want codeql_query_suite)" ]; then
             echo "::warning::CodeQL's query suite is '$suite', infra/ says '$(want codeql_query_suite)'."; differ=true
+          fi
+          immutable=$(gh api "repos/$REPO/immutable-releases" -q .enabled)
+          if [ "$immutable" != "$(want immutable_releases)" ]; then
+            echo "::warning::Immutable releases are '$immutable', infra/ says '$(want immutable_releases)'."; differ=true
           fi
           echo "differ=$differ" >> "$GITHUB_OUTPUT"
       # The AI Gateway's daily budget is a policy the provider can't manage yet: check it's there.
@@ -326,6 +330,19 @@ jobs:
           if [ "$live" = "$want" ]; then echo "CodeQL queries: $live"; exit 0; fi
           gh api -X PATCH "repos/$REPO/code-scanning/default-setup" -f state=configured -f query_suite="$want" >/dev/null
           echo "CodeQL queries: $want (was $live)"
+      # Needs the infra App's Administration permission.
+      - name: Immutable releases
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          want=$(tofu output -var-file="envs/$INFRA_ENV.tfvars" -raw immutable_releases)
+          live=$(gh api "repos/$REPO/immutable-releases" -q .enabled)
+          if [ "$live" = "$want" ]; then echo "Immutable releases: $live"; exit 0; fi
+          if [ "$want" = true ]; then gh api -X PUT "repos/$REPO/immutable-releases" >/dev/null
+          else gh api -X DELETE "repos/$REPO/immutable-releases" >/dev/null; fi
+          echo "Immutable releases: $want (was $live)"
       - name: Remove the plan and logs
         if: always()
         run: rm -f -- infra.tfplan plan.json plan.log apply.log

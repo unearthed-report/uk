@@ -107,6 +107,10 @@ actions_policy = {
   outside_contributor_approval = "all_external_contributors"
 }
 
+# Releases (docs/releases-and-environments.md) can't be changed once published: their tag and files
+# are what deploys check and deploy. Title, notes, pre-release and latest can still be edited.
+immutable_releases = true
+
 # Generic secrets (passwords, keys without a known format). GitHub ignores "enabled" here without
 # its paid Secret Protection (the setting stays disabled and every plan would try again), so off.
 secret_scanning_non_provider_patterns = false

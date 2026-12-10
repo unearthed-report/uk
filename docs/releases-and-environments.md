@@ -1,6 +1,6 @@
 # Design: releases and environments
 
-Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow): #107. PR 2 (deploying a release): #108. It replaces two items of CLAUDE.md's "Next" list
+Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow): #107. PR 2 (deploying a release): #108. PR 3 (release tags, immutable releases) in review. It replaces two items of CLAUDE.md's "Next" list
 ("Wrangler environments" and "Move Unearthed to its own Cloudflare account"): both become phases
 here. How things are today is in [architecture.md](architecture.md); as each phase merges, its
 part of the diagrams below moves there.
@@ -168,8 +168,12 @@ Made while writing this plan; each can be changed before its phase starts.
    staging adds `X-Robots-Tag: noindex`.
 5. **Deploys check the attestation** (`gh attestation verify`) before deploying, so only files the
    release workflow built can reach Cloudflare.
-6. **Release tags are protected:** a ruleset lets only the release workflow create `v*` tags, and
-   nobody update or delete them. Immutable releases, if the organisation can turn them on.
+6. **Release tags are protected, and releases immutable:** a ruleset lets only workflows create
+   `v*` tags (GitHub Actions is its one bypass), and another stops anyone, admins included, moving
+   or deleting them. Immutable releases lock each published release's tag and files (its title,
+   notes, pre-release and latest flags can still change), and GitHub signs a release attestation
+   for each (`gh release verify`). The attestation's Sigstore bundle is attached to each release
+   too, as `attestation.sigstore.json`, where tools such as OpenSSF Scorecard look for signatures.
 7. **Rollouts are gated by GitHub environments.** `production` requires a maintainer's approval
    (as `infra` does). Data-only releases deploy through `production-data`, which holds the same
    Cloudflare token but needs no approval and is limited to `main`; the deploy workflow on `main`
@@ -207,7 +211,7 @@ Cloudflare's cache, as today.
 |---|---|---|---|
 | 1 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a pre-release with `release.json` (the commit, data or code, each file's SHA-256, the addresses the site was built for) and notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml, scripts/release-info.ts, scripts/lib/release.ts | #107 |
 | 2 | **Deploy a release.** Release.yml starts deploy.yml with the new tag; by hand, any earlier tag is a rollback. It verifies each file's attestation (signed by release.yml on `main`, from the release's commit) and deploys it: the site to GitHub Pages, the Worker with `wrangler deploy --no-bundle`, both to 100%, then marks the release latest. No more building in deploy.yml. The Worker is deployed if its inputs differ from the live Worker's commit. The daily rebuild and photos.yml's run are new releases of `main` (kind `rebuild`; open question 2, first answer) | .github/workflows/deploy.yml, release.yml, photos.yml, scripts/release-info.ts | #108 |
-| 3 | **Tags and environments in infra:** the `v*` tag ruleset; `production` with maintainers as reviewers; `production-data` | infra/ | |
+| 3 | **Release tags and immutable releases:** the two `v*` tag rulesets; immutable releases (set by the infra workflow, as the provider can't); the attestation bundle attached to each release. The `production` and `production-data` environments moved to PR 9, which first uses them | infra/, .github/workflows/infra.yml, release.yml | |
 
 Done when a deploy is a release, and deploying an earlier release puts it back.
 
@@ -238,7 +242,7 @@ production changed.
 
 | PR | What | Where | Done |
 |---|---|---|---|
-| 9 | **Pre-release to staging, then a gradual production rollout.** A new release goes to staging; with the `production` approval, both Workers get a new version at 10%; completing (100%, marked latest) or rolling back are buttons on the run. Data-only releases are built from production's code and `main`'s data, and go through `production-data` straight to 100%, even while a code release waits | .github/workflows/deploy.yml, docs/runbook.md | |
+| 9 | **Pre-release to staging, then a gradual production rollout.** The `production` environment (maintainers as reviewers) and `production-data` in infra/. A new release goes to staging; with the `production` approval, both Workers get a new version at 10%; completing (100%, marked latest) or rolling back are buttons on the run. Data-only releases are built from production's code and `main`'s data, and go through `production-data` straight to 100%, even while a code release waits | .github/workflows/deploy.yml, docs/runbook.md | |
 
 Done when a code change reaches production only after staging and an approval, at 10% first, and a
 data change merged while it waits reaches production with no one waiting, without that code.
@@ -289,6 +293,5 @@ Not verified while writing this; each could change a phase.
   and whether a reader stays on one version between requests (phase 4).
 - Workers preview URLs: whether a named preview (one per branch) can be uploaded from CI and
   replaced on the next push, and how long they last (phase 5).
-- Whether the organisation can turn on immutable releases (phase 1).
 - Moving a zone between Cloudflare accounts: what's kept (DNS, Email Routing, DMARC reports), and
   whether there's downtime (phase 6).
