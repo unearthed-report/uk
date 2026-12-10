@@ -67,7 +67,8 @@ jobs:
           node scripts/pr-scope.ts "$HEAD_REF" "$AUTHOR" < "$RUNNER_TEMP/changed.txt"
 
   # Fails a pull request that adds a dependency (npm, or an action) with a known high or critical
-  # vulnerability. Dependabot alerts don't cover actions pinned by SHA; this does. A required check on main; skipped in the merge queue, like the scope check.
+  # vulnerability. Actions pinned only by SHA have no version for an advisory to match, so they
+  # may not be caught. A required check on main; skipped in the merge queue, like the scope check.
   dependencies:
     name: Dependency review
     if: github.event_name == 'pull_request'
@@ -77,6 +78,8 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+          # The default is runtime only; devDependencies (wrangler, vitest, tsx) run in jobs with secrets.
+          fail-on-scopes: runtime, development, unknown
           comment-summary-in-pr: never
 
   # actionlint (with shellcheck for run: scripts) and zizmor (security problems) on the workflows:
