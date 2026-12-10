@@ -152,6 +152,7 @@ async function prepare() {
     ...(cmd.note && { note: cmd.note }),
     by: actor,
     ...(moves.length && { moves }),
+    ...(planned.renames.length && { renames: planned.renames }),
     ...(title && { title }),
   };
   fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify(plan, null, 1));
