@@ -256,6 +256,17 @@ describe('web submission', () => {
     await expect(planSubmission(submissionSchema.parse({ ...twoPhotos, heroPhoto: 2 }), user, ctx)).rejects.toThrow(/main photo is photo 3/);
   });
 
+  it('adds a YouTube video to the report as a clean link, and refuses anything else', async () => {
+    const withVideo = { ...base, video: { url: 'https://youtu.be/Ab3_dE-fGh1?si=tracking', caption: 'The continuity test.' } };
+    const plan = await planSubmission(submissionSchema.parse(withVideo), user, { data, repo: fixtureRepo(FIXTURE), dataPath: 'data', today: '2026-12-07', suffix: 'web6' });
+    const report = plan.files.find((f) => f.path.endsWith('report.md'))!.content;
+    expect(report).toContain('url: https://www.youtube.com/watch?v=Ab3_dE-fGh1');
+    expect(report).not.toContain('tracking');
+    expect(pullRequestBody(plan, user, 'https://unearthed.example')).toContain('[The continuity test.](https://www.youtube.com/watch?v=Ab3_dE-fGh1) on YouTube');
+    expect(submissionSchema.safeParse({ ...base, video: { url: 'https://www.youtube.com/@SomeChannel', caption: 'x' } }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...base, video: { url: 'https://youtu.be/Ab3_dE-fGh1', caption: '' } }).success).toBe(false);
+  });
+
   it('asks for listing details when the listing is new', async () => {
     const { listing: _l, product: _p, ...rest } = base;
     await expect(

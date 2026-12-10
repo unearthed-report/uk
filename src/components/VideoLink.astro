@@ -1,0 +1,28 @@
+---
+/**
+ * A report's video: a link to it on YouTube, drawn here. Nothing loads from YouTube until the
+ * reader follows it.
+ */
+import type { VideoRef } from '../lib/model';
+
+interface Props {
+  video: VideoRef;
+  class?: string;
+}
+const { video, class: cls } = Astro.props;
+---
+
+<a
+  href={video.watch}
+  rel="nofollow noopener noreferrer"
+  target="_blank"
+  class:list={['group flex items-center gap-4 rounded border border-line bg-sunken p-3 no-underline hover:border-ink', cls]}
+>
+  <span class="flex h-14 w-20 shrink-0 items-center justify-center rounded-sm bg-ink text-paper group-hover:bg-alert" aria-hidden="true">
+    <svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+  </span>
+  <span class="min-w-0">
+    <span class="block font-semibold text-ink">Video: {video.caption}</span>
+    <span class="block text-sm text-muted">Watch on YouTube <span aria-hidden="true">↗</span><span class="sr-only">(opens youtube.com in a new tab)</span></span>
+  </span>
+</a>

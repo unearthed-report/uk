@@ -21,6 +21,7 @@ import {
   SEVERITIES,
   VERIFICATION_LEVELS,
 } from './schema.ts';
+import { youTube, youTubeId } from './youtube.ts';
 import { listingMetrics, minDate, median, type ListingMetrics, daysBetween } from './metrics.ts';
 
 export interface Entry<T> {
@@ -91,6 +92,15 @@ export interface ActionView extends Action {
   screenshotPhoto?: PhotoRef;
 }
 
+/** A report's YouTube video. `watch` is rebuilt from the ID, so the page links nothing else. */
+export interface VideoRef {
+  reportId: string;
+  /** The YouTube video ID. */
+  id: string;
+  caption: string;
+  watch: string;
+}
+
 export interface ReportView {
   id: string;
   year: string;
@@ -100,6 +110,7 @@ export interface ReportView {
   listing: ListingView;
   product: ProductView;
   photos: PhotoRef[];
+  video?: VideoRef;
   findings: FindingView[];
   /** Checks that found nothing wrong. */
   passed: FindingView[];
@@ -235,6 +246,8 @@ export interface ProductView {
   daysOnSaleSinceReported?: number;
   verification: Verification;
   heroPhoto?: PhotoRef;
+  /** The video of the report named by `hero_video`, when that report is public and has one. */
+  heroVideo?: VideoRef;
   timeline: TimelineEvent[];
   /** Right-of-reply responses about this product, its listings or its sellers. */
   responses: ResponseView[];
@@ -506,6 +519,7 @@ export function buildModel(input: ParsedData, options: ModelOptions): Model {
       screenshotPhoto: a.screenshot ? photoOrProblem(a.screenshot, `action on ${a.date}`) : undefined,
     }));
     const isPublic = showDrafts || (!e.data.draft && e.data.verification !== 'pending');
+    const videoId = e.data.video ? youTubeId(e.data.video.url) : undefined;
     report.set(e.id, {
       id: e.id,
       year: reportYear(e.id),
@@ -515,6 +529,7 @@ export function buildModel(input: ParsedData, options: ModelOptions): Model {
       listing: l,
       product: l.product,
       photos: [...photos.values()],
+      video: videoId ? { reportId: e.id, id: videoId, caption: e.data.video!.caption, watch: youTube.watch(videoId) } : undefined,
       findings,
       passed,
       noProblems: e.data.findings.length === 0,
@@ -570,6 +585,7 @@ export function buildModel(input: ParsedData, options: ModelOptions): Model {
       'pending',
     );
     p.heroPhoto = pickHero(p, report);
+    p.heroVideo = p.data.hero_video ? p.reports.find((r) => r.id === p.data.hero_video)?.video : undefined;
     p.timeline = buildTimeline(p);
     for (const h of p.hazards) h.products.push(p);
   }

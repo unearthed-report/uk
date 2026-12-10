@@ -9,6 +9,7 @@ import { ACTION_OUTCOMES, ACTION_TARGETS, CATEGORIES, MARKINGS, MIN_PASSED_CHECK
 import { photoFileName, productSlug, scaffold, slugify, type ScaffoldInput } from '../../scripts/lib/scaffold.ts';
 import type { WorkerData } from '../../scripts/lib/worker-data.ts';
 import type { ProductMatch } from '../../src/lib/product-match.ts';
+import { youTube, youTubeId } from '../../src/lib/youtube.ts';
 import { mdText } from './markdown.ts';
 import type { Session } from './tokens.ts';
 
@@ -71,6 +72,13 @@ export const submissionSchema = z.strictObject({
   photos: z.array(z.strictObject({ caption: line(500), kind: z.enum(PHOTO_KINDS) })).max(LIMITS.photos).default([]),
   /** Index into `photos`: the new product's main photo. Ignored unless this submission creates the product. */
   heroPhoto: z.number().int().nonnegative().optional(),
+  /** One YouTube video. Only its ID is kept; the report gets a clean link rebuilt from it. */
+  video: z
+    .strictObject({
+      url: line(2000).refine((u) => youTubeId(u) !== undefined, 'must be a link to one YouTube video'),
+      caption: line(500),
+    })
+    .optional(),
   actions: z
     .array(
       z.strictObject({
@@ -143,6 +151,8 @@ export interface Plan {
   photoPaths: string[];
   /** Captions, in the same order. */
   photoCaptions: string[];
+  /** The report's video: its clean YouTube link and caption. */
+  video?: { url: string; caption: string };
   title: string;
   lookup: ListingLookup;
   /** True for a "checked: no problems found" report. */
@@ -204,6 +214,7 @@ export async function planSubmission(
         kind: p.kind,
         ...(ctx.photoHashes?.[i] && { sha256: ctx.photoHashes[i] }),
       })),
+      ...(input.video && { video: { url: youTube.watch(youTubeId(input.video.url)!), caption: input.video.caption } }),
       actions: input.actions.map((a) => ({ ...a, ...(a.quote ? { quote: a.quote } : {}) })),
       account: input.account,
       submittedBy: input.credit === 'github' ? `@${user.login}` : 'anonymous',
@@ -262,6 +273,7 @@ export async function planSubmission(
     files: files.map((f) => ({ path: `${ctx.dataPath}/${f.path}`, content: f.content })),
     photoPaths: photoNames.map((n) => `${ctx.dataPath}/${reportDir}/photos/${n}`),
     photoCaptions: input.photos.map((p) => p.caption),
+    ...(answers.report.video && { video: answers.report.video }),
     title,
     lookup,
     noProblems: input.findings.length === 0,
@@ -287,6 +299,9 @@ export function pullRequestBody(plan: Plan, user: Session, siteUrl: string, phot
         .map((u, i) => `${i + 1}. [${mdText(plan.photoCaptions[i] ?? `Photo ${i + 1}`)}](${u})${i === plan.product.heroPhoto ? ' (chosen as the product’s main photo)' : ''}`)
         .join('\n')}\n`
     : '';
+  const video = plan.video
+    ? `\n### Video\n[${mdText(plan.video.caption)}](${plan.video.url}) on YouTube. Watch all of it, with the sound on. To show it on the product's page, add \`hero_video: ${plan.reportId}\` to the product file.\n`
+    : '';
   const checked = plan.noProblems
     ? `
 **Checked: no problems found.** The submitter found nothing wrong. This goes in the "Checked" section, stays out of every count of problems, and doesn't name the seller. It is not a safety certificate.
@@ -299,9 +314,9 @@ ${checked}
 - **Report:** \`${plan.reportId}\` (verification: pending)
 
 The photos were re-encoded in the submitter's browser and their metadata stripped again by the submission service.
-${gallery}${hints}
+${gallery}${video}${hints}
 ### Maintainer checklist
-- [ ] Photos show what the ${plan.noProblems ? 'passed checks' : 'findings'} say, and nothing private (names, addresses, order numbers, faces, house interiors)
+- [ ] Photos${plan.video ? ' and the video' : ''} show what the ${plan.noProblems ? 'passed checks' : 'findings'} say, and nothing private (names, addresses, order numbers, faces, house interiors)
 - [ ] Findings are facts, not opinions; the account follows the [evidence standard](${siteUrl})
 - [ ] Not a duplicate product (if it is, point the listing at the existing product)
 - [ ] Once checked, comment \`/verify\` (sets \`verification: reviewed\`; add a note after it if useful), then merge when CI passes
