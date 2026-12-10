@@ -6,7 +6,7 @@ purchased: 2026-12-01
 markings: []
 submitted: 2026-12-10
 submitted_by: anonymous
-verification: pending
+verification: reviewed
 photos:
   - file: 01-product-green.jpg
     caption: green
