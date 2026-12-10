@@ -37,3 +37,5 @@ export const paths = {
 /** Where contributions go. Set REPO_URL once the repo is on GitHub. */
 export const REPO_URL = (process.env.REPO_URL || '').replace(/\/$/, '');
 export const repoLink = (path = '') => (REPO_URL ? `${REPO_URL}/${path.replace(/^\//, '')}` : undefined);
+/** A file in data/ as it is on main, e.g. a report's report.md. */
+export const dataFileLink = (file: string) => repoLink(`blob/main/data/${file.replace(/^\//, '')}`);

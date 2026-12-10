@@ -19,9 +19,9 @@ import VideoLink from '../../components/VideoLink.astro';
 import VideoPlayer from '../../components/VideoPlayer.astro';
 import { getModel, getTestShop } from '../../lib/site-data';
 import TestDataBanner from '../../components/TestDataBanner.astro';
-import { checkTitle, reportedPhrase, reportedTitle, type PhotoRef, type ProductView } from '../../lib/model';
+import { checkTitle, reportedPhrase, reportedTitle, reportFile, type PhotoRef, type ProductView } from '../../lib/model';
 import { servePhoto } from '../../lib/images';
-import { absoluteUrl, paths, url } from '../../lib/links';
+import { absoluteUrl, dataFileLink, paths, url } from '../../lib/links';
 import { listingAnchor } from '../../lib/already-reported';
 import { buyerCount, evidencePhotos, evidenceSummary, groupFindings, groupListings, groupPassed, latestCheck, listingName, listingSummary, photoAlt, photoAlts } from '../../lib/product-page';
 import {
@@ -90,6 +90,8 @@ const findingGroups = p ? groupFindings(p) : [];
 const listingGroups = p ? groupListings(p) : [];
 const listings = p ? listingSummary(p) : undefined;
 const reportAnchor = (id: string) => `#report-${id}`;
+/** The report's file on GitHub; undefined until REPO_URL is set. */
+const reportSource = (id: string) => dataFileLink(reportFile(id));
 /** Evidence photos: not the main photo again when it backs up no finding (evidencePhotos). */
 const photosOf = (r: { photos: PhotoRef[] }) => (p ? evidencePhotos(p, r.photos) : []);
 const allPhotos = p?.reports.flatMap(photosOf) ?? [];
@@ -498,6 +500,12 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
                     <p class="text-sm">
                       <span class="font-semibold">Report {r.id}</span> · submitted {formatDate(r.data.submitted)} by{' '}
                       {r.data.submitted_by === 'anonymous' ? 'an anonymous buyer' : r.data.submitted_by}
+                      {reportSource(r.id) && (
+                        <>
+                          {' '}
+                          · <a href={reportSource(r.id)}>View on GitHub<span class="sr-only">: report {r.id}</span></a>
+                        </>
+                      )}
                     </p>
                     <span class="flex gap-2">
                       {r.noProblems && <span class="rounded-sm border border-ok/40 bg-ok-soft px-2 py-0.5 text-xs font-bold text-ok">No problems found</span>}

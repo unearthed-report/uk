@@ -324,6 +324,11 @@ export function photoPath(reportId: string, file: string): string {
   return `reports/${reportYear(reportId)}/${reportId}/photos/${file}`;
 }
 
+/** A report's file, relative to the data directory. */
+export function reportFile(reportId: string): string {
+  return `reports/${reportYear(reportId)}/${reportId}/report.md`;
+}
+
 function byDateAsc<T>(get: (t: T) => string | undefined) {
   return (a: T, b: T) => (get(a) ?? '').localeCompare(get(b) ?? '');
 }

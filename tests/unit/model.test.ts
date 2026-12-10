@@ -1,6 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildModel } from '../../src/lib/model.ts';
-import { fixtureModel, parsedFixture, TODAY } from './helpers.ts';
+import { buildModel, reportFile } from '../../src/lib/model.ts';
+import { fixtureModel, parsedFixture, SEED, TODAY, VALID } from './helpers.ts';
 
 describe('model built from the fixture', async () => {
   const m = await fixtureModel();
@@ -140,6 +142,16 @@ describe('product pages with several reports', () => {
     expect(titles).toContain('Bought on eBay UK'); // the only eBay listing
     // The travel adaptor has one listing: just the marketplace.
     expect(m.byId.product.get('example-travel-adaptor')!.timeline.map((e) => e.title)).toContain('Listing removed from Amazon UK');
+  });
+});
+
+describe('report files', () => {
+  it('reportFile() names each report’s report.md (the product page links to it on GitHub)', async () => {
+    for (const dir of [VALID, SEED]) {
+      const { reports } = await parsedFixture(dir);
+      expect(reports.length).toBeGreaterThan(0);
+      for (const r of reports) expect(fs.existsSync(path.join(dir, reportFile(r.id))), reportFile(r.id)).toBe(true);
+    }
   });
 });
 
