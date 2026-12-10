@@ -109,7 +109,8 @@ Then:
 2. In `report.md`, list each photo with a caption, describe each finding and link its photos,
    add each report you made under `actions`, and write your account in the body.
 3. `npm run validate`, then `npm run dev` and look at the product page.
-4. Open a pull request. Leave `verification: pending`; a maintainer sets it at review.
+4. Open a pull request. Leave `verification: pending`; a reviewer sets it with `/verify`, which
+   also stores your full-size photos and puts previews in their place. Nothing merges before that.
 
 Same product, different listing? If you bought the same design from a different listing,
 marketplace or brand, point your new listing's `product:` at the existing product. That is how

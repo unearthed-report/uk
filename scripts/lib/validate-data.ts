@@ -87,8 +87,20 @@ function isPublishable(data: { draft?: boolean; verification?: string }): boolea
   return !data.draft && data.verification !== 'pending';
 }
 
-export async function validateData(dataDir: string, opts: { checkPhotos?: boolean } = {}): Promise<ValidationResult> {
+export interface ValidateOptions {
+  /** Read the photos: their metadata, sizes, and the full-size ones in the local cache. */
+  checkPhotos?: boolean;
+  /**
+   * What may merge (the merge queue and `main`; CI passes `--verified` there and not on a pull
+   * request): every photo has a `sha256` and is preview-sized, and no report is `pending`.
+   * `/verify` is what does both, so nothing reaches `main` without it.
+   */
+  verified?: boolean;
+}
+
+export async function validateData(dataDir: string, opts: ValidateOptions = {}): Promise<ValidationResult> {
   const checkPhotos = opts.checkPhotos ?? true;
+  const verified = opts.verified ?? false;
   const issues: Issue[] = [];
   const add = (level: Level, file: string, message: string) => issues.push({ level, file, message });
   const fileOf = (e: RawEntry) => displayPath(e.filePath);
@@ -373,8 +385,18 @@ export async function validateData(dataDir: string, opts: { checkPhotos?: boolea
         if (p.file.startsWith('placeholder-')) add('error', f, `photos: "${p.file}" is a placeholder; replace it with a real photo before publishing`);
       }
       if (listingDraft.get(r.data.listing)) add('warning', f, `ready to publish, but listing ${r.data.listing} is still marked draft`);
-    } else if (!r.data.draft && r.data.verification === 'pending') {
-      add('notice', f, 'verification is "pending": a maintainer sets it to "reviewed" at merge. Until then the report is not published.');
+    } else if (!r.data.draft && r.data.verification === 'pending' && !verified) {
+      add('notice', f, 'verification is "pending": a reviewer sets it by commenting /verify on the pull request. Until then the report is not published.');
+    }
+
+    // What may merge: only what /verify has been through.
+    if (verified) {
+      if (r.data.verification === 'pending') {
+        add('error', f, 'verification is "pending", so it can\'t merge: a reviewer comments /verify on the pull request, which sets it.');
+      }
+      for (const p of r.data.photos) {
+        if (!p.sha256) add('error', f, `photos: ${p.file} has no sha256, so it can't merge: a reviewer comments /verify on the pull request, which stores the full photo and puts a preview in its place.`);
+      }
     }
   }
 
@@ -405,7 +427,7 @@ export async function validateData(dataDir: string, opts: { checkPhotos?: boolea
       const dir = path.join(path.dirname(r.filePath!), 'photos');
       const hashed = new Map(r.data.photos.filter((p) => p.sha256).map((p) => [p.file, p.sha256!]));
       for (const name of listReportPhotos(r.filePath!)) {
-        issues.push(...(await checkPhoto(path.join(dir, name), hashed.has(name) ? { preview: true } : {})));
+        issues.push(...(await checkPhoto(path.join(dir, name), hashed.has(name) ? { preview: true, strict: verified } : {})));
       }
       for (const [name, sha] of hashed) {
         const full = cachedPhoto(sha);
@@ -434,7 +456,8 @@ function levelRank(l: Level) {
   return l === 'error' ? 0 : l === 'warning' ? 1 : 2;
 }
 
-export async function checkPhoto(filePath: string, opts: { preview?: boolean } = {}): Promise<Issue[]> {
+/** `strict`: a preview that isn't preview-sized fails, not just warns (what may merge). */
+export async function checkPhoto(filePath: string, opts: { preview?: boolean; strict?: boolean } = {}): Promise<Issue[]> {
   const issues: Issue[] = [];
   const f = displayPath(filePath);
   const fix = `Run: npm run images:normalise -- "${displayPath(path.dirname(filePath))}"`;
@@ -457,7 +480,11 @@ export async function checkPhoto(filePath: string, opts: { preview?: boolean } =
   }
   const edge = Math.max(meta.width ?? 0, meta.height ?? 0);
   if (opts.preview && edge > PREVIEW.maxEdge * PREVIEW_TOLERANCE) {
-    issues.push({ level: 'warning', file: f, message: `is a preview (the full photo is stored by its sha256) but is ${meta.width}×${meta.height}px; previews should be at most ${PREVIEW.maxEdge}px` });
+    issues.push({
+      level: opts.strict ? 'error' : 'warning',
+      file: f,
+      message: `is a preview (the full photo is stored by its sha256) but is ${meta.width}×${meta.height}px; previews ${opts.strict ? 'must' : 'should'} be at most ${PREVIEW.maxEdge}px`,
+    });
   }
   if (edge > PHOTO_LIMITS.maxEdge) {
     issues.push({ level: 'error', file: f, message: `is ${meta.width}×${meta.height}px; the longest side must be at most ${PHOTO_LIMITS.maxEdge}px. ${fix}` });

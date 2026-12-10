@@ -94,12 +94,19 @@ jobs:
       # No install scripts: they'd run code from npm. Nothing here needs them (esbuild's and workerd's
       # only fetch binaries npm already installed).
       - run: npm ci --ignore-scripts
+      # In the merge queue and on main, --verified also requires what /verify does: every photo
+      # hashed and preview-sized, no report pending. Not on a pull request, so one waiting for
+      # review stays green; the merge queue is what refuses.
       - name: Validate data
         id: validate
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -o pipefail
-          NO_COLOR=1 npm run --silent validate 2>&1 | tee validation.txt
+          args=()
+          if [ "$EVENT" != pull_request ]; then args=(--verified); fi
+          NO_COLOR=1 npm run --silent validate -- "${args[@]}" 2>&1 | tee validation.txt
       - name: Save results for the PR comment
         if: always() && github.event_name == 'pull_request'
         shell: bash

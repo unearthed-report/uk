@@ -125,13 +125,11 @@ flowchart LR
     h1["Full photo in photos/"] --> hv{"Branch in this<br/>repository?"}
     hv -- "yes" --> hs["/verify (slim.yml): full photo to R2,<br/>branch becomes one commit on main<br/>with previews; approve again"]
     hv -- "fork" --> hr["approve, then /verify (slim.yml):<br/>full photo to R2, replacement PR<br/>on verified/N with previews,<br/>fork's PR closed; approve it"]
-    hv -.->|"merged without /verify<br/>(until the merge queue refuses it)"| h2["Merged to main<br/>full photo in history for good"]
-    h2 --> h3["photos.yml: upload to R2,<br/>PR replacing it with a preview"]
+    hv -.->|"queued without /verify"| refused["Merge queue refuses:<br/>Validate data needs every photo<br/>hashed and preview-sized,<br/>no report pending"]
   end
   w3 --> main[("main: previews")]
   hs --> main
   hr --> main
-  h3 --> main
   hs & hr -.->|"closed unmerged:<br/>photos deleted a week later"| gone["R2: deleted<br/>(cleanup.ts)"]
   main --> sizes["photos.yml: site's sizes in R2 public<br/>-640.webp, -1600.webp, sizes.json<br/>then a site-only deploy"]
   main --> build["Site build: downloads no photos<br/>links to the sizes in sizes.json,<br/>else resizes the preview"]
