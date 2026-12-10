@@ -132,7 +132,7 @@ flowchart LR
   hr --> main
   hs & hr -.->|"closed unmerged:<br/>photos deleted a week later"| gone["R2: deleted<br/>(cleanup.ts)"]
   main --> sizes["photos.yml: site's sizes in R2 public<br/>-640.webp, -1600.webp, sizes.json<br/>then a site-only deploy"]
-  main --> build["Site build: downloads no photos<br/>links to the sizes in sizes.json,<br/>else resizes the preview"]
+  main --> build["Site build: downloads no photos<br/>links to the sizes in sizes.json,<br/>else resizes the preview;<br/>copies each product video's<br/>thumbnail from YouTube"]
   sizes -.-> build
   build --> pages["GitHub Pages<br/>at most 1 GB"]
 ```

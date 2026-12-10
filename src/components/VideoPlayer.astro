@@ -1,17 +1,21 @@
 ---
 /**
- * A product's video, ready to play. Until the reader presses play it is a link drawn here, and
- * nothing loads from YouTube; pressing it swaps in YouTube's privacy-enhanced player
- * (youtube-nocookie.com). Without JavaScript, the link opens the video on YouTube.
+ * A product's video, ready to play. Until the reader presses play it is a link drawn here, over
+ * the video's thumbnail served from this site (src/lib/video-thumbs.ts), and nothing loads from
+ * YouTube; pressing it swaps in YouTube's privacy-enhanced player (youtube-nocookie.com).
+ * Without JavaScript, the link opens the video on YouTube.
  */
 import type { VideoRef } from '../lib/model';
+import { url } from '../lib/links';
 import { youTube } from '../lib/youtube';
+import { videoThumb, videoThumbPath } from '../lib/video-thumbs';
 
 interface Props {
   video: VideoRef;
   class?: string;
 }
 const { video, class: cls } = Astro.props;
+const thumb = !!(await videoThumb(video.id));
 ---
 
 <figure class:list={['overflow-hidden rounded border border-line', cls]}>
@@ -24,11 +28,19 @@ const { video, class: cls } = Astro.props;
       target="_blank"
       class="group absolute inset-0 flex flex-col items-center justify-center gap-3 text-paper no-underline"
     >
-      <span class="flex h-16 w-24 items-center justify-center rounded-lg bg-alert transition group-hover:scale-105" aria-hidden="true">
+      {
+        thumb && (
+          <>
+            <img src={url(videoThumbPath(video.id))} alt="" width="960" height="540" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+            <span class="absolute inset-0 bg-black/45 transition group-hover:bg-black/30" aria-hidden="true" />
+          </>
+        )
+      }
+      <span class="relative flex h-16 w-24 items-center justify-center rounded-lg bg-alert transition group-hover:scale-105" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="h-9 w-9" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
       </span>
-      <span class="font-semibold">Play the video<span class="sr-only">: {video.caption}</span></span>
-      <span class="text-xs opacity-80">Plays from YouTube</span>
+      <span class="relative font-semibold [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">Play the video<span class="sr-only">: {video.caption}</span></span>
+      <span class="relative text-xs opacity-90 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">Plays from YouTube</span>
     </a>
   </div>
   <figcaption class="bg-surface px-3 py-2 text-sm">
