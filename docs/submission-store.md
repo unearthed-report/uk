@@ -220,8 +220,9 @@ So each pull request can be done without stopping to ask.
   included), since a contributor using only the website can't run it and `/verify` doesn't wait
   for "Validate data". `/verify` refuses, saying why: a file name with a space or a hidden
   character (the website can leave a U+200E in a typed name, and `report.md` plus one isn't a
-  report); a photo a report lists that isn't there, or one it adds that its report doesn't list; a full-size photo that isn't a .jpg; a photo
-  left in the commit with metadata.
+  report); a photo a report lists that isn't there, or one it adds that its report doesn't list; a
+  photo left in the commit with metadata. A full-size photo that isn't a JPEG is stored as one and
+  renamed `<name>.jpg` in the report (refused only if that name is taken).
 - **PR 7, a fork's report folders** (decided 2026-12-10, after #93): every folder whose report.md
   a fork adds is renamed to `data/reports/<year>/<date>-<4 random letters or digits>`, free on
   `main`; `date` is the day (UK time) the pull request was opened, not anything the contributor

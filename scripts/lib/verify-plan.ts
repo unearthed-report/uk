@@ -37,6 +37,8 @@ export interface SlimPlan {
   moves?: { from: string; to: string }[];
   /** The replacement's title, if it was worked out. */
   title?: string;
+  /** Full-size photos that weren't JPEGs, stored as `.jpg`: `from` is the pull request's path, `to` the commit's. */
+  renames?: { from: string; to: string }[];
 }
 
 const UNDER_DATA = /^data\/(?!(?:.*\/)?\.\.?(?:\/|$))[^\0\\]+$/;
@@ -91,6 +93,13 @@ export function planProblems(plan: SlimPlan, pr: number): string[] {
     if (!isUnderData(m.from) || !m.from.startsWith('data/reports/')) out.push(`bad folder to move in the plan: ${m.from}`);
   }
   if (new Set(moves.map((m) => m.to)).size !== moves.length) out.push('two report folders moved to one name');
+  // A rename only changes a report photo's extension to .jpg (its folder may move too).
+  const name = (p: string) => /^data\/reports\/[^/]+\/[^/]+\/photos\/([^/]+)$/.exec(p)?.[1];
+  for (const r of plan.renames ?? []) {
+    const from = name(r.from);
+    const to = name(r.to);
+    if (!from || !to || /\.jpe?g$/i.test(from) || to !== `${from.replace(/\.[^.]*$/, '')}.jpg`) out.push(`bad photo rename in the plan: ${r.from} → ${r.to}`);
+  }
   for (const a of plan.additions) if (!/^\d+$/.test(a.file)) out.push(`bad file name in the plan: ${a.file}`);
   for (const p of plan.photos) if (!SHA256.test(p.sha256) || p.file !== `${p.sha256}.jpg`) out.push(`bad photo in the plan: ${p.file}`);
   return out;
@@ -102,7 +111,7 @@ export function planProblems(plan: SlimPlan, pr: number): string[] {
  * adds or changes, a deletion for one it removes or renames away), nothing it changes is left out,
  * and every photo stored replaces one of its files. Returns the problems.
  */
-export function checkPlan(plan: Pick<SlimPlan, 'additions' | 'deletions' | 'photos' | 'moves'>, prFiles: PrFile[]): string[] {
+export function checkPlan(plan: Pick<SlimPlan, 'additions' | 'deletions' | 'photos' | 'moves' | 'renames'>, prFiles: PrFile[]): string[] {
   const out: string[] = [];
   const live = new Set(prFiles.filter((f) => f.status !== 'removed').map((f) => f.filename));
   const gone = new Set(touchedPaths(prFiles).filter((p) => !live.has(p)));
@@ -111,11 +120,17 @@ export function checkPlan(plan: Pick<SlimPlan, 'additions' | 'deletions' | 'phot
   for (const m of moves) {
     if (!prFiles.some((f) => f.filename === `${m.from}/report.md` && f.status === 'added')) out.push(`${m.from} isn't a report folder the pull request adds`);
   }
-  /** A path in the plan, as it is in the pull request. */
+  /** A path in the plan, as it is in the pull request: a renamed photo's old name, a moved folder's old path. */
   const original = (p: string) => {
+    const r = plan.renames?.find((x) => x.to === p);
+    if (r) return r.from;
     const m = moves.find((x) => p.startsWith(`${x.to}/`));
     return m ? m.from + p.slice(m.to.length) : p;
   };
+  for (const r of plan.renames ?? []) {
+    if (!prFiles.some((f) => f.filename === r.from && f.status !== 'removed')) out.push(`${r.from} isn't a photo the pull request adds or changes`);
+    if (!plan.additions.some((a) => a.path === r.to)) out.push(`${r.to} is renamed to but not in the plan`);
+  }
   for (const a of plan.additions) {
     if (!isUnderData(a.path)) out.push(`${a.path} is outside data/`);
     else if (!live.has(original(a.path))) out.push(`${a.path} isn't a file the pull request adds or changes`);
@@ -178,17 +193,30 @@ export const FORK_PENDING = '`/verify pending` does nothing on a fork: a replace
 export const FORK_NOT_DATA = '`/verify` only works on data pull requests (everything under `data/`). Nothing was changed.';
 
 /** The replacement pull request's description: what it replaces, any folders moved, and the verified commit (the marker). */
-export function replacementBody(o: { pr: number; contributor: string; sha: string; by: string; photos: number; level: string; moves?: { from: string; to: string }[] }): string {
+export function replacementBody(o: {
+  pr: number;
+  contributor: string;
+  sha: string;
+  by: string;
+  photos: number;
+  level: string;
+  moves?: { from: string; to: string }[];
+  renames?: { from: string; to: string }[];
+}): string {
   const what = o.photos ? `with ${o.photos} full photo(s) replaced by previews (the full photos are in R2), and ` : 'with ';
   const moved = o.moves?.length
     ? `New report folders are named by \`/verify\`, with \`submitted:\` set to the day #${o.pr} was opened and \`submitted_by:\` to its author (or left anonymous):\n` +
       o.moves.map((m) => `- \`${m.from}\` → \`${m.to}\``).join('\n') +
       '\n\n'
     : '';
+  const renamed = o.renames?.length
+    ? `Full-size photos that weren't JPEGs are stored as JPEGs, renamed in the report to match:\n${o.renames.map((r) => `- \`${r.from}\` → \`${r.to}\``).join('\n')}\n\n`
+    : '';
   return (
     `Replaces #${o.pr} by @${o.contributor}, ${what}\`verification: ${o.level}\` set. Made by \`/verify\` for @${o.by} from ${o.sha.slice(0, 7)}, the commit they approved; ` +
     `@${o.contributor} is credited as a co-author.\n\n` +
     moved +
+    renamed +
     `Reviewers: check the diff is #${o.pr}'s, with previews in place of photos, and that it undoes nothing on \`main\`; then approve it and add it to the merge queue. ` +
     `If it needs more than a small fix, close it, ask for #${o.pr} to be updated, reopen #${o.pr}, approve it and comment \`/verify\` there again.\n\n` +
     verifiedMarker(o.pr, o.sha, o.by)

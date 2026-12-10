@@ -100,6 +100,12 @@ async function commit() {
   const main = await mainSha(app, repo);
   const stale = await staleFiles(app, repo, plan.sha, main, files);
   if (stale.length) await stop(STALE_MESSAGE(stale));
+  // A photo stored as .jpg in place of another format: that name must be free on main too.
+  for (const r of plan.renames ?? []) {
+    if (await pathExists(app, repo, main, r.to)) {
+      await stop(`\`${r.to}\` is already on \`main\`, so \`${r.from}\` can't be stored under that name. Rename it, then comment \`/verify\` again. Nothing was changed.`);
+    }
+  }
 
   const credit = pull.user.type === 'Bot' ? '' : `\n\n${coAuthor(pull.user)}`;
   const additions = plan.additions.map((a) => ({ path: a.path, contents: fs.readFileSync(path.join(dir, 'files', a.file)).toString('base64') }));
@@ -127,7 +133,7 @@ async function commit() {
         title,
         head: branch,
         base: 'main',
-        body: replacementBody({ pr, contributor: pull.user.login, sha: plan.sha, by: plan.by, photos: plan.photos.length, level: plan.level, ...(plan.moves && { moves: plan.moves }) }),
+        body: replacementBody({ pr, contributor: pull.user.login, sha: plan.sha, by: plan.by, photos: plan.photos.length, level: plan.level, ...(plan.moves && { moves: plan.moves }), ...(plan.renames && { renames: plan.renames }) }),
         maintainer_can_modify: false,
       });
     } finally {

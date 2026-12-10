@@ -30,6 +30,8 @@ export interface Planned {
   photos: Map<string, { path: string; full: Uint8Array }>;
   /** Why it can't be verified as it is (for the reviewer to pass on); empty if it can. */
   problems: string[];
+  /** Full-size photos that weren't JPEGs, now `.jpg`: `from` is the pull request's path, `to` the commit's. */
+  renames: Move[];
 }
 
 /**
@@ -39,9 +41,11 @@ export interface Planned {
  * normalised as `npm run images:normalise` would (upright, at most 2000px, JPEG, every bit of
  * metadata, GPS included, removed): that is what's stored in R2 and hashed, so a contributor who
  * only used GitHub's website can't publish their location by mistake.
+ * A full-size photo that isn't a JPEG (a PNG screenshot) becomes `<name>.jpg`, with every reference
+ * to it in the report (and a product's hero_photo in the pull request) renamed; see `renames`.
  * `problems` lists what stops it: a photo a report lists that isn't there, a photo the pull request
- * adds that its report doesn't list, a full photo that isn't a JPEG, or a photo left in the commit
- * with metadata. Null if no photo needs
+ * adds that its report doesn't list, a renamed photo whose new name is taken, or a photo left in
+ * the commit with metadata. Null if no photo needs
  * slimming (then `/verify` only sets the level, as before), unless `always` (a fork's pull
  * request, which is replaced whether or not it has photos to slim, since the App can't push to it).
  */
@@ -51,6 +55,7 @@ export async function planSlim(files: PrFile[], read: (path: string) => Promise<
   const contents = new Map<string, Uint8Array>();
   const photos = new Map<string, { path: string; full: Uint8Array }>();
   const problems: string[] = [];
+  const renames: Move[] = [];
   for (const f of live) contents.set(f.filename, await read(f.filename));
 
   for (const reportPath of [...inPr].filter((p) => REPORT.test(p))) {
@@ -66,23 +71,49 @@ export async function planSlim(files: PrFile[], read: (path: string) => Promise<
         continue;
       }
       if (!(await isFullSize(raw))) continue;
+      // Stored and previewed as JPEG, so a PNG (a phone screenshot, say) becomes <name>.jpg, and the
+      // report's references follow.
+      let name = file;
+      let target = path;
       if (!/\.jpe?g$/i.test(file)) {
-        problems.push(`\`${path}\` is a full-size photo but not a .jpg: replace it with a JPEG, and its name in report.md`);
-        continue;
+        name = file.replace(/\.[^.]*$/, '') + '.jpg';
+        target = `${dir}photos/${name}`;
+        if (contents.has(target) || inPr.has(target) || (await read(target).then(() => true, () => false))) {
+          problems.push(`\`${path}\` is a full-size photo, so it's stored as a JPEG, but there's already a \`${target}\`: rename one of them`);
+          continue;
+        }
       }
       const full = new Uint8Array(await normaliseImage(Buffer.from(raw)));
       const { sha256, preview } = await slimPhoto(full);
-      photos.set(sha256, { path, full });
-      contents.set(path, preview);
-      text = setPhotoHash(text, file, sha256);
+      photos.set(sha256, { path: target, full });
+      if (target !== path) {
+        contents.delete(path);
+        renames.push({ from: path, to: target });
+        text = renameInFront(text, file, name);
+      }
+      contents.set(target, preview);
+      text = setPhotoHash(text, name, sha256);
     }
     contents.set(reportPath, new TextEncoder().encode(text));
+  }
+  // A product's hero_photo in the pull request that names a renamed photo of the report.
+  for (const { from, to } of renames) {
+    const reportId = from.split('/')[3]!;
+    const re = new RegExp(`(?<![\\w.-])${escapeRe(from.split('/').pop()!)}(?![\\w.-])`, 'g');
+    for (const [p, bytes] of contents) {
+      if (!/^data\/products\/[^/]+\.ya?ml$/.test(p)) continue;
+      const t = new TextDecoder().decode(bytes);
+      if (t.includes(reportId) && re.test(t)) contents.set(p, new TextEncoder().encode(t.replace(re, to.split('/').pop()!)));
+      re.lastIndex = 0;
+    }
   }
   // Every photo the pull request adds must be one its report lists: an unlisted one wouldn't be
   // shown, or slimmed, and nobody would be asked to check it.
   const listedBy = new Map<string, Set<string>>();
+  const renamedTo = new Map(renames.map((r) => [r.from, r.to]));
   for (const f of live) {
-    const m = /^(data\/reports\/\d{4}\/[^/]+\/)photos\/([^/]+)$/.exec(f.filename);
+    // A renamed photo is listed by its new name.
+    const m = /^(data\/reports\/\d{4}\/[^/]+\/)photos\/([^/]+)$/.exec(renamedTo.get(f.filename) ?? f.filename);
     if (!m) continue;
     const [, dir, file] = m as unknown as [string, string, string];
     let listed = listedBy.get(dir);
@@ -111,7 +142,7 @@ export async function planSlim(files: PrFile[], read: (path: string) => Promise<
     ...files.filter((f) => f.status === 'removed').map((f) => f.filename),
     ...files.filter((f) => f.status === 'renamed' && f.previous_filename && !inPr.has(f.previous_filename)).map((f) => f.previous_filename!),
   ];
-  return { contents, deletions, photos, problems };
+  return { contents, deletions, photos, problems, renames };
 }
 
 /** A report folder moved to the name `/verify` gave it. */
@@ -129,6 +160,14 @@ const front = (text: string) => {
   }
 };
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Rename a photo file name everywhere the front matter uses it (photos, findings, passed, actions). */
+function renameInFront(text: string, from: string, to: string): string {
+  const m = text.match(/^(---\r?\n)([\s\S]*?)(\r?\n---[\s\S]*)$/);
+  if (!m) return text;
+  const re = new RegExp(`(?<![\\w.-])${escapeRe(from)}(?![\\w.-])`, 'g');
+  return m[1]! + m[2]!.replace(re, to) + m[3]!;
+}
 
 /**
  * A fork's new reports get the names `/verify` gives them, so contributors needn't pick a unique
@@ -166,6 +205,8 @@ export async function moveForkReports(
   const contents = new Map<string, Uint8Array>();
   for (const [p, bytes] of planned.contents) contents.set(moved(p), bytes);
   for (const [sha, photo] of planned.photos) planned.photos.set(sha, { ...photo, path: moved(photo.path) });
+  // A renamed photo keeps its pull request path as `from`; its new path moves with the folder.
+  for (const r of planned.renames) r.to = moved(r.to);
 
   const text = (b: Uint8Array) => new TextDecoder().decode(b);
   for (const { from, to } of moves) {

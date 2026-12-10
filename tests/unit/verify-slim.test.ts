@@ -95,7 +95,7 @@ describe('planSlim', () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it('lists what stops it: a missing photo, an unlisted one, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
+  it('lists what stops it: a missing photo, an unlisted one, a PNG whose .jpg name is taken, metadata left in a small photo', async () => {
     const png = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#777' } }).png().toBuffer();
     const files: Record<string, Uint8Array> = {
       [`${DIR}/report.md`]: new TextEncoder().encode(
@@ -104,11 +104,11 @@ describe('planSlim', () => {
       [`${DIR}/photos/02-big.png`]: png,
       [`${DIR}/photos/03-small.jpg`]: await phoneJpeg(400, 300),
     };
-    const onMain = `${DIR}/photos/04-main.jpg`;
+    const onMain = [`${DIR}/photos/04-main.jpg`, `${DIR}/photos/02-big.jpg`];
     const list: PrFile[] = Object.keys(files).map((filename) => ({ filename, status: 'added' }));
     const read = async (p: string) => {
       if (files[p]) return files[p]!;
-      if (p === onMain) return new Uint8Array(await jpeg(400, 300));
+      if (onMain.includes(p)) return new Uint8Array(await jpeg(400, 300));
       throw new Error('GET: 404 Not Found');
     };
     list.push({ filename: `${DIR}/photos/green.png`, status: 'added' });
@@ -116,12 +116,51 @@ describe('planSlim', () => {
     const plan = (await planSlim(list, read, { level: 'reviewed' }, { always: true }))!;
     expect(plan.problems).toEqual([
       `\`${DIR}/report.md\` lists \`01-plug.jpg\`, but there's no \`${DIR}/photos/01-plug.jpg\``,
-      `\`${DIR}/photos/02-big.png\` is a full-size photo but not a .jpg: replace it with a JPEG, and its name in report.md`,
+      `\`${DIR}/photos/02-big.png\` is a full-size photo, so it's stored as a JPEG, but there's already a \`${DIR}/photos/02-big.jpg\`: rename one of them`,
       `\`${DIR}/photos/green.png\` isn't one of the photos \`${DIR}/report.md\` lists: list it there, or remove it`,
       `\`${DIR}/photos/03-small.jpg\` has metadata (EXIF, XMP or IPTC, which can include where it was taken)`,
     ]);
     // Problems are reported even with nothing to slim, on a branch in this repository too.
     expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(4);
+  });
+
+  it('stores a full-size PNG as <name>.jpg, renaming it everywhere the report and a product use it', async () => {
+    const png = await sharp({ create: { width: 1170, height: 2532, channels: 3, background: '#777' } }).png().toBuffer();
+    const front =
+      'listing: amazon-uk/B0TEST\nverification: pending\nphotos:\n  - file: 01-reply.png\n    caption: Their reply.\n' +
+      'findings:\n  - hazard: no-earth\n    photos: [01-reply.png]\nactions:\n  - { date: 2026-12-01, to: seller, screenshot: 01-reply.png }\n';
+    const files: Record<string, Uint8Array> = {
+      [`${DIR}/report.md`]: new TextEncoder().encode(`---\n${front}---\n\nMy 01-reply.png notes stay as written.\n`),
+      [`${DIR}/photos/01-reply.png`]: png,
+      'data/products/lamp.yaml': new TextEncoder().encode('name: Lamp\nhero_photo: { report: 2026-12-01-abcd, file: 01-reply.png }\n'),
+    };
+    const list: PrFile[] = Object.keys(files).map((filename) => ({ filename, status: 'added' }));
+    const read = async (p: string) => {
+      if (files[p]) return files[p]!;
+      throw new Error('GET: 404 Not Found');
+    };
+    const plan = (await planSlim(list, read, { level: 'reviewed' }))!;
+    expect(plan.problems).toEqual([]);
+    expect(plan.renames).toEqual([{ from: `${DIR}/photos/01-reply.png`, to: `${DIR}/photos/01-reply.jpg` }]);
+    expect(plan.contents.has(`${DIR}/photos/01-reply.png`)).toBe(false);
+    expect((await sharp(plan.contents.get(`${DIR}/photos/01-reply.jpg`)!).metadata()).format).toBe('jpeg');
+    const [{ path, full }] = [...plan.photos.values()] as [{ path: string; full: Uint8Array }];
+    expect(path).toBe(`${DIR}/photos/01-reply.jpg`);
+    expect((await sharp(full).metadata()).format).toBe('jpeg');
+    const text = new TextDecoder().decode(plan.contents.get(`${DIR}/report.md`)!);
+    expect(text.match(/01-reply\.jpg/g)).toHaveLength(3); // photos, findings, actions
+    expect(text).toMatch(/file: 01-reply\.jpg\n\s+caption: Their reply\.\n\s+sha256: [a-f0-9]{64}/);
+    expect(text).toContain('My 01-reply.png notes stay as written.'); // the account isn't touched
+    expect(new TextDecoder().decode(plan.contents.get('data/products/lamp.yaml')!)).toContain('file: 01-reply.jpg }');
+    // The commit job maps the new name back to the pull request's file, and refuses anything but a .jpg rename.
+    const additions = [...plan.contents.keys()].map((p, i) => ({ path: p, file: String(i) }));
+    const photos = [...plan.photos].map(([sha256, p]) => ({ sha256, path: p.path, file: `${sha256}.jpg` }));
+    expect(checkPlan({ additions, deletions: [], photos, renames: plan.renames }, list)).toEqual([]);
+    expect(checkPlan({ additions, deletions: [], photos }, list)).toContain(`${DIR}/photos/01-reply.jpg isn't a file the pull request adds or changes`);
+    const shape: SlimPlan = { pr: 5, sha: 'b'.repeat(40), headRef: 'x', mode: 'branch', headRepo: 'o/r', level: 'reviewed', by: 'r', additions: [], deletions: [], photos: [] };
+    expect(planProblems({ ...shape, renames: plan.renames }, 5)).toEqual([]);
+    expect(planProblems({ ...shape, renames: [{ from: `${DIR}/photos/a.png`, to: `${DIR}/photos/b.jpg` }] }, 5)).toEqual([`bad photo rename in the plan: ${DIR}/photos/a.png → ${DIR}/photos/b.jpg`]);
+    expect(planProblems({ ...shape, renames: [{ from: `${DIR}/photos/a.png`, to: '.github/a.jpg' }] }, 5)).toHaveLength(1);
   });
 
   it('still plans a fork’s replacement with nothing to slim, with the level set', async () => {
@@ -274,7 +313,14 @@ describe('a fork’s new report folders', () => {
       ['data/listings/unearthed-test/ok-001.yaml', enc('product: new-lamp\n')],
     ]);
     const files: PrFile[] = [...contents.keys()].map((filename) => ({ filename, status: 'added' }));
-    const planned = { contents, deletions: [], photos: new Map([['a'.repeat(64), { path: `${OLD}/photos/01-plug.jpg`, full: new Uint8Array([2]) }]]), problems: [] };
+    const planned = {
+      contents,
+      deletions: [],
+      photos: new Map([['a'.repeat(64), { path: `${OLD}/photos/01-plug.jpg`, full: new Uint8Array([2]) }]]),
+      problems: [],
+      // As if 01-plug.jpg had been a PNG: its new name moves with the folder.
+      renames: [{ from: `${OLD}/photos/01-plug.png`, to: `${OLD}/photos/01-plug.jpg` }],
+    };
     const names = ['xxxx', 'k3fz'];
     const moves = await moveForkReports(planned, files, { date: '2026-12-11', login: 'buyer', suffix: () => names.shift()!, taken: async (d) => d.endsWith('-xxxx') });
     return { planned, files, moves };
@@ -290,6 +336,7 @@ describe('a fork’s new report folders', () => {
     expect(report).toContain('submitted_by: "@buyer"\n'); // not who the contributor typed
     expect(dec(planned.contents.get('data/products/new-lamp.yaml')!)).toContain('report: 2026-12-11-k3fz,');
     expect(planned.photos.get('a'.repeat(64))!.path).toBe(`${NEW}/photos/01-plug.jpg`);
+    expect(planned.renames).toEqual([{ from: `${OLD}/photos/01-plug.png`, to: `${NEW}/photos/01-plug.jpg` }]);
     // The commit job accepts it, mapping the new paths back to the pull request's.
     const plan = {
       additions: [...planned.contents.keys()].map((path, i) => ({ path, file: String(i) })),
@@ -306,7 +353,7 @@ describe('a fork’s new report folders', () => {
     const { planned } = await fork('anonymous');
     expect(dec(planned.contents.get('data/reports/2026/2026-12-11-k3fz/report.md')!)).toContain('submitted_by: anonymous\n');
     const contents = new Map([[`${OLD}/report.md`, enc(reportText('anonymous'))]]);
-    const moves = await moveForkReports({ contents, deletions: [], photos: new Map(), problems: [] }, [{ filename: `${OLD}/report.md`, status: 'modified' }], {
+    const moves = await moveForkReports({ contents, deletions: [], photos: new Map(), problems: [], renames: [] }, [{ filename: `${OLD}/report.md`, status: 'modified' }], {
       date: '2026-12-11',
       login: 'buyer',
       suffix: () => 'zzzz',
@@ -340,6 +387,9 @@ describe('a fork’s new report folders', () => {
   it('lists the moves in the replacement’s description', () => {
     const body = replacementBody({ pr: 93, contributor: 'buyer', sha: 'a'.repeat(40), by: 'rev', photos: 0, level: 'reviewed', moves: [{ from: OLD, to: 'data/reports/2026/2026-12-11-k3fz' }] });
     expect(body).toContain(`- \`${OLD}\` → \`data/reports/2026/2026-12-11-k3fz\``);
+    expect(body).not.toContain('stored as JPEGs');
+    const renamed = replacementBody({ pr: 93, contributor: 'b', sha: 'a'.repeat(40), by: 'r', photos: 1, level: 'reviewed', renames: [{ from: 'x/a.png', to: 'y/a.jpg' }] });
+    expect(renamed).toContain('stored as JPEGs, renamed in the report to match:\n- `x/a.png` → `y/a.jpg`');
     expect(body).not.toMatch(/`\n\n`|\+ *$/m);
   });
 });
