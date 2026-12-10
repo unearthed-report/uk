@@ -115,7 +115,7 @@
     { "binding": "METRICS", "dataset": "unearthed_worker_events" }
   ],
   // Hourly: notice merged or closed submission pull requests. Daily at 05:40 UTC: check every
-  // recorded listing (LISTING_CHECKS_CRON in src/index.ts must match). Daily at 17:10 UTC: email
+  // recorded listing (LISTING_CHECKS_CRON in src/schedule.ts must match). Daily at 17:10 UTC: email
   // product watchers about changes (WATCH_DIGEST_CRON).
   "triggers": { "crons": ["17 * * * *", "40 5 * * *", "10 17 * * *"] }
 }

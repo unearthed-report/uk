@@ -56,6 +56,7 @@ import { emailEnabled, isEmail, normaliseEmail } from './email.ts';
 import { handleContactEmail, type IncomingEmail } from './contact.ts';
 import { notifySubmitter, rememberAddress, stopSubmissionEmails } from './notify.ts';
 import { confirmRequest, productsFromSite, sendWatchDigest, stopRequest, watchRequest } from './watch.ts';
+import { LISTING_CHECKS_CRON, WATCH_DIGEST_CRON } from './schedule.ts';
 
 const DATA = data as WorkerData;
 const SESSION_TTL = 2 * 60 * 60;
@@ -240,7 +241,7 @@ const lookup: Handler = async (req, env) => {
 };
 
 /** How long a listing's details from its page are kept: they rarely change, and fetching them again is how marketplaces notice us. */
-export const LISTING_DETAILS_CACHE = { found: 24 * 60 * 60, notFound: 15 * 60 };
+const LISTING_DETAILS_CACHE = { found: 24 * 60 * 60, notFound: 15 * 60 };
 
 /**
  * The listing's details and its seller's, from the marketplace's API or page
@@ -457,9 +458,6 @@ async function stopSubmissionRequest(req: Request, env: Env, url: URL): Promise<
   return ok ? json({ ok: true }, 200, NO_STORE) : fail(400, 'invalid', 'That link isn’t valid.');
 }
 
-/** Must match the daily entries in wrangler.jsonc's triggers. */
-export const LISTING_CHECKS_CRON = '40 5 * * *';
-export const WATCH_DIGEST_CRON = '10 17 * * *';
 
 const PHOTO_PATH = /^\/photos\/([a-f0-9]{64})\.jpg$/;
 const SUBMISSION_PATH = /^\/api\/submissions\/(\d{4}-\d{2}-\d{2}-[a-z0-9]{4})$/;
