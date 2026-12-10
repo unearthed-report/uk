@@ -13,10 +13,13 @@ resource "github_repository" "site" {
   visibility   = "public"
   homepage_url = "https://${var.zone_name}/"
 
-  has_issues      = true
-  has_projects    = false
-  has_wiki        = false
-  has_discussions = false
+  has_issues   = true
+  has_projects = false
+  has_wiki     = false
+  # For "Discuss on GitHub" on product pages (worker/src/discuss.ts). Its "Products" category is
+  # made by hand in the repository's Discussions settings: neither GitHub's API nor the provider
+  # can make categories.
+  has_discussions = true
 
   # Pull requests merge with merge commits only: the "main" ruleset says so, so the repository
   # leaves the other methods allowed rather than saying it twice.

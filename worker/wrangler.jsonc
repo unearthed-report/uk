@@ -49,7 +49,10 @@
     "EMAIL_FROM": "updates@noreply.unearthed.org.uk",
     "EMAIL_DAILY_LIMIT": "500",
     // A health issue opens when a web submission's pull request has waited this long for review (src/health.ts).
-    "REVIEW_ALERT_DAYS": "7"
+    "REVIEW_ALERT_DAYS": "7",
+    // "Discuss on GitHub" (src/discuss.ts) opens product discussions in this Discussions category
+    // (its slug). Maintainers make the category by hand: GitHub has no API for it.
+    "DISCUSSION_CATEGORY": "products"
   },
   // Cloudflare Email Service, from the sending subdomain in infra/cloudflare.tf, and only from this address.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["updates@noreply.unearthed.org.uk"] }],
@@ -97,7 +100,9 @@
     { "name": "EVENT_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
     { "name": "SUGGEST_LIMIT", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
     // "Email me about this product" (src/watch.ts): 5 a minute per IP address.
-    { "name": "WATCH_LIMIT", "namespace_id": "1004", "simple": { "limit": 5, "period": 60 } }
+    { "name": "WATCH_LIMIT", "namespace_id": "1004", "simple": { "limit": 5, "period": 60 } },
+    // "Discuss on GitHub" (src/discuss.ts): 10 a minute per IP address.
+    { "name": "DISCUSS_LIMIT", "namespace_id": "1005", "simple": { "limit": 10, "period": 60 } }
   ],
   // EVENTS: what people check with "Is it already on Unearthed?": outcome, website, listing;
   // never the link (src/events.ts). LOOKUPS: every request to a marketplace or the Wayback

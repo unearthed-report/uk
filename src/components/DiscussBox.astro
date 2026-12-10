@@ -1,0 +1,40 @@
+---
+/**
+ * "Discuss on GitHub": asks the API Worker for the product's GitHub Discussion, which it opens the
+ * first time anyone asks (worker/src/discuss.ts), then goes there. Without JavaScript, or if the
+ * API can't be reached, the link searches the repository's discussions for the product instead.
+ * Shown only when the site is built with the API and the repository's address.
+ */
+import { paths } from '../lib/links';
+import { SITE } from '../lib/site';
+
+interface Props {
+  product: string;
+}
+const { product } = Astro.props;
+const api = SITE.submitApi;
+const search = SITE.repoUrl ? `${SITE.repoUrl}/discussions?${new URLSearchParams({ discussions_q: product })}` : undefined;
+---
+
+{
+  api && search && (
+    <section class="card p-5" aria-labelledby="discuss-heading" data-discuss data-api={api} data-product={product}>
+      <h2 id="discuss-heading" class="font-bold">
+        Talk about it
+      </h2>
+      <p class="mt-2 text-sm">
+        Questions or comments about this product? Anyone with a GitHub account can join in. To add evidence of your own,{' '}
+        <a href={paths.guide('submit')}>submit it</a> instead.
+      </p>
+      <a href={search} class="btn btn-secondary mt-3" data-slot="discuss-link">
+        Discuss on GitHub
+      </a>
+      <p class="form-status mt-3" role="status" aria-live="polite" data-slot="discuss-status" hidden />
+    </section>
+  )
+}
+
+<script>
+  import { startDiscussLinks } from '../scripts/discuss';
+  startDiscussLinks();
+</script>

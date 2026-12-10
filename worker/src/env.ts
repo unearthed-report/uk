@@ -148,6 +148,10 @@ export interface Env {
   WATCHES?: KVLike;
   /** "Email me about this product" requests per IP address. */
   WATCH_LIMIT?: RateLimiterLike;
+  /** The Discussions category (its slug) for "Discuss on GitHub" (discuss.ts). Default "products". */
+  DISCUSSION_CATEGORY?: string;
+  /** "Discuss on GitHub" requests per IP address. */
+  DISCUSS_LIMIT?: RateLimiterLike;
   /** Where mail to contact@ is forwarded (secret; a verified Email Routing destination, infra/cloudflare.tf). */
   CONTACT_FORWARD_TO?: string;
 }

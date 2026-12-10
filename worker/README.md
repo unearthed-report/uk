@@ -248,8 +248,8 @@ The steps stay here as a record of what each setting is for. Change those settin
 2. **GitHub App** (organisation settings → Developer settings → GitHub Apps):
    - Callback URL: `https://api.unearthed.org.uk/auth/callback`
    - Request user authorization during installation: off. Webhook: inactive.
-   - Repository permissions: Contents, Pull requests, Issues: **read and write**. Nothing else
-     (never Workflows; the "Review rules" check is a separate App's, below).
+   - Repository permissions: Contents, Pull requests, Issues, Discussions: **read and write**.
+     Nothing else (never Workflows; the "Review rules" check is a separate App's, below).
    - Installed on this repository only. Note the App ID and Client ID; generate a client secret
      and a private key.
    - Adding a permission to an App that's already installed: save it, then accept it on the
@@ -360,6 +360,12 @@ The steps stay here as a record of what each setting is for. Change those settin
    used up, calls fail and the site carries on without suggestions. The deploy token needs
    *Account → Workers AI: Read* for the `AI` binding (add it to the token in step 1 if a deploy
    says so).
+10. **The "Products" discussion category** (once), for "Discuss on GitHub" on product pages
+    (src/discuss.ts). infra/ turns Discussions on, but neither GitHub's API nor OpenTofu can make
+    categories: Discussions → Categories (the pencil) → New category, named **Products**, so its
+    slug is `products` (the `DISCUSSION_CATEGORY` var), with the "Open-ended discussion" format.
+    The App needs Discussions: read and write (step 2). Until both are done, the button says
+    discussions aren't available, and its link still searches the repository's discussions.
 
 ## Running it locally
 

@@ -219,6 +219,8 @@ jobs:
       BUILD_DATE: '2026-12-01'
       BASE_PATH: ${{ matrix.base }}
       SUBMIT_API: https://submit.test
+      # GitHub links (each report's file, "Discuss on GitHub"); tests/e2e/discuss.spec.ts.
+      REPO_URL: https://github.com/example/unearthed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

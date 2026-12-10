@@ -134,6 +134,8 @@ const tokenCache = new Map<string, { token: string; expires: number }>();
 
 /** What the submission queue, listing checks and photo moves use. */
 export const SUBMISSION_PERMISSIONS: Record<string, string> = { contents: 'write', pull_requests: 'write', issues: 'write' };
+/** "Discuss on GitHub" (discuss.ts): finding and opening product discussions, nothing else. */
+export const DISCUSSION_PERMISSIONS: Record<string, string> = { discussions: 'write' };
 
 /**
  * A token limited to `permissions`. Each set gets its own token, so asking for one the App hasn't
