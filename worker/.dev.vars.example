@@ -1,6 +1,14 @@
-# Copy to worker/.dev.vars for `npm run worker:dev` (never commit .dev.vars).
+# Copy to worker/.dev.vars for `npm run worker:dev` (git-ignored; never commit it).
+# Development Apps only, never the production ones. See "Running it locally" in worker/README.md.
+
+# Required: the development OAuth App's client secret (its callback: http://localhost:8787/auth/callback).
 GITHUB_CLIENT_SECRET=
-# The App's private key; newlines may be written as \n on one line.
-GITHUB_APP_PRIVATE_KEY=
-# Any long random string: openssl rand -base64 48
+# Required: any long random string, e.g. from: openssl rand -base64 48
 SESSION_SECRET=
+
+# Optional: the development GitHub App's private key, to send submissions (to a test repository).
+# Newlines may be written as \n on one line.
+GITHUB_APP_PRIVATE_KEY=
+# Optional: eBay Browse API keys.
+EBAY_CLIENT_ID=
+EBAY_CLIENT_SECRET=
