@@ -23,4 +23,15 @@ describe('prScope', () => {
     // Other bots (Dependabot) and people may still change code.
     expect(prScope(['package-lock.json'], 'dependabot/npm/x', 'dependabot[bot]', bot).problems).toEqual([]);
   });
+  it('refuses a name with a space or a hidden character, saying which, rather than calling it code', () => {
+    const s = prScope(['data/reports/2026/2026-12-10-abcd/photos/green.png', 'data/reports/2026/2026-12-10-abcd/report.md‎'], 'test-2', 'robug933');
+    expect(s.kind).toBe('data');
+    expect(s.problems).toEqual([
+      '`data/reports/2026/2026-12-10-abcd/report.md\\u{200e}` has a space or a hidden character in the name. Rename it: delete and add again, typing the name rather than pasting it.',
+    ]);
+    // A name git had to quote, and a space.
+    expect(prScope(['"data/a\\342\\200\\216"', 'data/reports/my photo.jpg'], 'x').problems[0]).toMatch(/^`\\"data.*`, `data\/reports\/my\\u\{20\}photo\.jpg` have a space/);
+    // Brackets in code paths are fine.
+    expect(prScope(['src/pages/products/[slug].astro'], 'x').problems).toEqual([]);
+  });
 });
