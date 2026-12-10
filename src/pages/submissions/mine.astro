@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { paths } from '../../lib/links';
+import { SITE } from '../../lib/site';
+
+const api = SITE.submitApi;
+---
+
+<Base title="Your submissions" description="Evidence you’ve sent to Unearthed through the online form, and where each submission is up to.">
+  <PageHeader eyebrow="Contribute" title="Your submissions" lede="Evidence you’ve sent through the online form, and where each submission is up to." />
+  {
+    api ? (
+      <div id="my-submissions-app" class="max-w-[68ch]" data-api={api}>
+        <p class="form-status mt-3" role="alert" data-slot="auth-error" data-tone="error" hidden />
+        <div data-when="signed-out">
+          <p>Sign in with the GitHub account you sent them from.</p>
+          <p class="mt-3">
+            <a class="btn btn-primary" href={`${api}/auth/login?to=mine`}>
+              Sign in with GitHub
+            </a>
+          </p>
+        </div>
+        <div data-when="signed-in" hidden>
+          <p>
+            Signed in as <strong data-slot="login" />. <button type="button" class="underline" data-action="sign-out">Sign out</button>
+          </p>
+          <div class="mt-4" data-slot="list" aria-live="polite">
+            Loading…
+          </div>
+          <p class="mt-6">
+            <a class="btn btn-secondary" href={paths.guide('submit/online')}>
+              Submit more evidence
+            </a>
+          </p>
+        </div>
+      </div>
+    ) : (
+      <div class="prose">
+        <p>
+          Online submission isn’t switched on, so there’s nothing to show here. See <a href={paths.guide('submit')}>other ways to submit evidence</a>.
+        </p>
+      </div>
+    )
+  }
+  <div class="prose mt-8">
+    <p>
+      Everyone’s evidence that hasn’t been checked yet is on <a href={paths.submissions()}>submissions in progress</a>.
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { startMySubmissions } from '../../scripts/submissions';
+  startMySubmissions();
+</script>

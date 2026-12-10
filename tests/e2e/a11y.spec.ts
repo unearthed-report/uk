@@ -16,6 +16,8 @@ const pages = [
   'hazards/no-earth-connection/',
   'guides/check-your-product/',
   'guides/evidence-standard/',
+  'guides/submit/',
+  'submissions/mine/',
   'about/methodology/',
   'search/',
 ];

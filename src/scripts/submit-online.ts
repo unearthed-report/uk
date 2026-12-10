@@ -10,9 +10,8 @@ import { listingAnchor } from '../lib/already-reported';
 import { youTubeId } from '../lib/youtube';
 import { guessCategory, guessModelCodes, shortTitle } from '../../scripts/lib/listing-page';
 import { findProductMatches, withSimilar, type ProductCandidate } from '../lib/product-match';
-import { isPending, list as listOf, pullRequestItem, STATE_LABEL, STATE_TONE, submissionItem, type OwnPullRequest, type PublicSubmission } from './submissions';
+import { isPending, mineList, SESSION_KEY, STATE_LABEL, STATE_TONE, type OwnPullRequest, type PublicSubmission } from './submissions';
 
-const SESSION_KEY = 'unearthed-session';
 /** A listing link handed over by the "Is it already on Unearthed?" check (`#url=`), kept through sign-in. */
 const LINK_KEY = 'unearthed-listing-link';
 /** The route chosen on the check (`#route=none|problems`), kept through sign-in like the link. */
@@ -842,17 +841,10 @@ export function startSubmitForm() {
       box.textContent = 'Couldn’t load your submissions just now.';
       return;
     }
-    const subs = (r.body.submissions ?? []) as PublicSubmission[];
-    const prs = (r.body.pullRequests ?? []) as OwnPullRequest[];
-    if (!subs.length && !prs.length) {
+    const parts = mineList(r.body as { submissions?: PublicSubmission[]; pullRequests?: OwnPullRequest[] });
+    if (!parts) {
       box.textContent = 'Nothing yet. What you send through this form will be listed here.';
       return;
-    }
-    const parts: Node[] = [];
-    if (subs.length) parts.push(listOf(subs.map((s) => submissionItem(s))));
-    if (prs.length) {
-      const h = Object.assign(document.createElement('h3'), { className: 'mt-6', textContent: 'Pull requests you opened on GitHub' });
-      parts.push(h, listOf(prs.map(pullRequestItem)));
     }
     box.replaceChildren(...parts);
   }

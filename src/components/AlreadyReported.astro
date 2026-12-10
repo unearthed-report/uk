@@ -55,6 +55,16 @@ const submit = SITE.submitApi ? paths.guide('submit/online') : (githubForm ?? `$
     </div>
   </form>
   <div class="form-status mt-3" role="status" data-slot="result" hidden></div>
+  {
+    SITE.submitApi && (
+      <p class="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <a class="btn btn-secondary" href={paths.mySubmissions()}>
+          Your submissions
+        </a>
+        <span class="text-sm text-muted">Already sent evidence online? See where it’s up to.</span>
+      </p>
+    )
+  }
   <noscript><p class="mt-3">The check needs JavaScript. You can <a href={paths.search()}>search Unearthed</a> by product name or model code instead.</p></noscript>
 </section>
 

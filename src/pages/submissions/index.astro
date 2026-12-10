@@ -23,6 +23,12 @@ const openPrs = repoLink('pulls?q=is%3Apr+is%3Aopen+label%3Asubmission');
           You can also see <a href={openPrs}>every open submission pull request on GitHub</a>.
         </>
       )}
+      {api && (
+        <>
+          {' '}
+          Sent some yourself? <a href={paths.mySubmissions()}>See your submissions</a>.
+        </>
+      )}
     </p>
   </div>
   {

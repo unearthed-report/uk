@@ -1,7 +1,10 @@
 /**
- * Showing web submissions and where they're up to: on the submission form ("Your submissions")
- * and on /submissions/ (everything in progress). Data comes from the API Worker.
+ * Showing web submissions and where they're up to: on the submission form and /submissions/mine/
+ * ("Your submissions"), and on /submissions/ (everything in progress). Data comes from the API Worker.
  */
+
+/** The sign-in session (from `#session=`, after GitHub sign-in), shared by the form and /submissions/mine/ in this tab. */
+export const SESSION_KEY = 'unearthed-session';
 
 export type State = 'queued' | 'waiting' | 'failed' | 'open' | 'merged' | 'closed';
 
@@ -98,6 +101,59 @@ export function pullRequestItem(p: OwnPullRequest): HTMLLIElement {
 }
 
 export const list = (items: HTMLLIElement[]) => el('ul', { className: 'grid gap-3 mt-3 list-none p-0' }, ...items);
+
+/** "Your submissions": the body of GET /api/me/submissions, or null if there's nothing yet. */
+export function mineList(body: { submissions?: PublicSubmission[]; pullRequests?: OwnPullRequest[] }): Node[] | null {
+  const subs = body.submissions ?? [];
+  const prs = body.pullRequests ?? [];
+  if (!subs.length && !prs.length) return null;
+  const parts: Node[] = [];
+  if (subs.length) parts.push(list(subs.map((s) => submissionItem(s))));
+  if (prs.length) parts.push(el('h3', { className: 'mt-6', textContent: 'Pull requests you opened on GitHub' }), list(prs.map(pullRequestItem)));
+  return parts;
+}
+
+/** /submissions/mine/: your own submissions, after signing in with GitHub. */
+export function startMySubmissions() {
+  const root = document.getElementById('my-submissions-app');
+  if (!root) return;
+  const api = root.dataset.api!;
+  const slot = (name: string) => root.querySelector<HTMLElement>(`[data-slot="${name}"]`)!;
+  const out = slot('list');
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('session')) sessionStorage.setItem(SESSION_KEY, hash.get('session')!);
+  if (hash.get('error')) Object.assign(slot('auth-error'), { textContent: hash.get('error')!, hidden: false });
+  if (hash.has('session') || hash.has('error')) history.replaceState(null, '', location.pathname + location.search);
+
+  let token = sessionStorage.getItem(SESSION_KEY);
+  let refresh: ReturnType<typeof setTimeout> | undefined;
+  const showSignedIn = (signedIn: boolean) => root.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => (e.hidden = (e.dataset.when === 'signed-in') !== signedIn));
+  const signOut = () => {
+    clearTimeout(refresh);
+    token = null;
+    sessionStorage.removeItem(SESSION_KEY);
+    showSignedIn(false);
+  };
+  root.querySelector('[data-action="sign-out"]')!.addEventListener('click', signOut);
+
+  const get = (path: string) => fetch(`${api}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  async function load() {
+    try {
+      const [me, mine] = await Promise.all([get('/api/me'), get('/api/me/submissions')]);
+      if (me.status === 401 || mine.status === 401) return signOut();
+      if (!me.ok || !mine.ok) throw new Error(String(mine.status));
+      slot('login').textContent = String(((await me.json()) as { login?: string }).login ?? '');
+      const body = (await mine.json()) as { submissions?: PublicSubmission[]; pullRequests?: OwnPullRequest[] };
+      out.replaceChildren(...(mineList(body) ?? [el('p', { textContent: 'Nothing yet. What you send through the online form will be listed here.' })]));
+      // Something still on its way to GitHub: check again shortly.
+      if (body.submissions?.some((s) => isPending(s.state))) refresh = setTimeout(() => void load(), 30_000);
+    } catch {
+      out.replaceChildren(el('p', { textContent: 'Couldn’t load your submissions just now. Try again later.' }));
+    }
+  }
+  showSignedIn(!!token);
+  if (token) void load();
+}
 
 /** /submissions/: everything in progress. */
 export async function startSubmissionsPage() {
