@@ -35,6 +35,24 @@ describe('validator', () => {
     });
   }
 
+  it('fails on files nothing reads: a report.md with a hidden character, a photo with no report, an unlisted photo', async () => {
+    const dir = fixtureWithOverlay();
+    try {
+      // As a fork made on GitHub's website sent it (#93): report.md plus an invisible U+200E.
+      const bad = path.join(dir, 'reports/2026/2026-12-10-abcd');
+      fs.mkdirSync(path.join(bad, 'photos'), { recursive: true });
+      fs.writeFileSync(path.join(bad, 'report.md\u200e'), '---\n---\n');
+      fs.writeFileSync(path.join(bad, 'photos/green.png'), 'x');
+      fs.writeFileSync(path.join(dir, '.gitkeep'), '');
+      const r = await validateData(dir, { checkPhotos: false });
+      const stray = r.issues.filter((i) => i.message.includes("isn't part of any record")).map((i) => i.message.split(' ')[0]);
+      expect(stray).toEqual(['reports/2026/2026-12-10-abcd/photos/green.png', 'reports/2026/2026-12-10-abcd/report.md\\u{200e}']);
+      expect(r.issues.filter((i) => i.level === 'error').length).toBe(2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('rejects unknown fields so typos are caught', async () => {
     const dir = fixtureWithOverlay();
     try {
