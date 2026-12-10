@@ -96,8 +96,17 @@ function cors(env: Env, res: Response): Response {
   return new Response(res.body, { status: res.status, headers: h });
 }
 
-function redirectToSite(env: Env, fragment: Record<string, string>, extraHeaders: HeadersInit = {}): Response {
-  const target = `${env.SUBMIT_PAGE}#${new URLSearchParams(fragment)}`;
+/**
+ * Pages sign-in may return to besides the online form, relative to it (SUBMIT_PAGE is
+ * <site>/guides/submit/online/). A fixed list, never an address from the request.
+ */
+const RETURN_PAGES = { mine: '../../../submissions/mine/' } as const;
+type ReturnPage = keyof typeof RETURN_PAGES;
+const returnPage = (v: unknown): ReturnPage | undefined => (v === 'mine' ? v : undefined);
+
+function redirectToSite(env: Env, fragment: Record<string, string>, extraHeaders: HeadersInit = {}, to?: ReturnPage): Response {
+  const page = to ? new URL(RETURN_PAGES[to], env.SUBMIT_PAGE).href : env.SUBMIT_PAGE;
+  const target = `${page}#${new URLSearchParams(fragment)}`;
   return new Response(null, { status: 302, headers: { Location: target, 'Cache-Control': 'no-store', ...extraHeaders } });
 }
 
@@ -137,7 +146,9 @@ async function repoReader(env: Env): Promise<RepoReader> {
 
 const login: Handler = async (_req, env, url) => {
   const nonce = crypto.randomUUID();
-  const state = await sign('oauth-state', { nonce }, env.SESSION_SECRET, 600);
+  // Where to come back to (`?to=mine`), kept in the signed state so the callback can trust it.
+  const to = returnPage(url.searchParams.get('to'));
+  const state = await sign('oauth-state', { nonce, ...(to && { to }) }, env.SESSION_SECRET, 600);
   const gh = new URL('https://github.com/login/oauth/authorize');
   gh.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
   gh.searchParams.set('redirect_uri', `${url.origin}/auth/callback`);
@@ -157,9 +168,10 @@ const callback: Handler = async (req, env, url) => {
   const clearCookie = { 'Set-Cookie': `${STATE_COOKIE}=; Path=/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax` };
   const cookieNonce = req.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)${STATE_COOKIE}=([^;]+)`))?.[1];
   const state = await verify('oauth-state', url.searchParams.get('state') ?? '', env.SESSION_SECRET);
+  const to = returnPage(state?.to);
   const refused = (reason: string, message: string) => {
     log('auth.sign-in-failed', { app: 'submission', reason }, 'warn');
-    return redirectToSite(env, { error: message }, clearCookie);
+    return redirectToSite(env, { error: message }, clearCookie, to);
   };
   if (!state || !cookieNonce || state.nonce !== cookieNonce) return refused('state', 'Sign-in expired. Please try again.');
   const code = url.searchParams.get('code');
@@ -185,7 +197,7 @@ const callback: Handler = async (req, env, url) => {
     env.SESSION_SECRET,
     SESSION_TTL,
   );
-  return redirectToSite(env, { session: token }, clearCookie);
+  return redirectToSite(env, { session: token }, clearCookie, to);
 };
 
 const me: Handler = async (req, env) => {

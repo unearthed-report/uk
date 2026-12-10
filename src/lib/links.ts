@@ -30,6 +30,8 @@ export const paths = {
   guide: (name: string) => url(`guides/${name}/`),
   about: (name = '') => url(name ? `about/${name}/` : 'about/'),
   submissions: () => url('submissions/'),
+  /** One person's own submissions, after signing in. */
+  mySubmissions: () => url('submissions/mine/'),
   search: (q?: string) => url(q ? `search/?q=${encodeURIComponent(q)}` : 'search/'),
   api: (name: string) => url(`api/v1/${name}.json`),
 };

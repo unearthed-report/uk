@@ -1473,6 +1473,16 @@ describe('worker HTTP handler', () => {
     const forged = await worker.fetch(new Request(`https://w.example/auth/callback?code=x&state=${loc.searchParams.get('state')}`), env);
     expect(forged.headers.get('Location')).toMatch(/^https:\/\/example\.org\/guides\/submit\/online\/#error=/);
 
+    // `?to=mine` comes back to "Your submissions", even when sign-in fails; anything else to the form.
+    const mine = new URL((await worker.fetch(new Request('https://w.example/auth/login?to=mine'), env)).headers.get('Location')!);
+    const back = await worker.fetch(new Request(`https://w.example/auth/callback?code=x&state=${mine.searchParams.get('state')}`), env);
+    expect(back.headers.get('Location')).toMatch(/^https:\/\/example\.org\/submissions\/mine\/#error=/);
+    for (const to of ['https://evil.example/', '../../x', 'form']) {
+      const other = new URL((await worker.fetch(new Request(`https://w.example/auth/login?to=${encodeURIComponent(to)}`), env)).headers.get('Location')!);
+      const res = await worker.fetch(new Request(`https://w.example/auth/callback?code=x&state=${other.searchParams.get('state')}`), env);
+      expect(res.headers.get('Location'), to).toMatch(/^https:\/\/example\.org\/guides\/submit\/online\/#error=/);
+    }
+
     // The state is handed to anyone, so it must not work as a session.
     const headers = { Authorization: `Bearer ${loc.searchParams.get('state')}` };
     for (const [method, path] of [['GET', '/api/me'], ['GET', '/api/me/submissions'], ['POST', '/api/lookup'], ['POST', '/api/submit']] as const) {

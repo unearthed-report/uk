@@ -73,7 +73,7 @@ const formUrl = newIssueUrl('submit-evidence.yml');
 
   <h2>For technical users: a pull request</h2>
   <p>The data is plain YAML and Markdown files in the repository. A scaffolder creates the files for you:</p>
-  <pre><code>{`git clone ${SITE.repoUrl ?? '<repository URL>'}
+  <pre tabindex="0" aria-label="Commands to submit evidence from a copy of the repository"><code>{`git clone ${SITE.repoUrl ?? '<repository URL>'}
 cd unearthed
 npm install
 # put your photos in inbox/ first; they're cleaned of location data as they're copied in

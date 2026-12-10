@@ -368,6 +368,32 @@ test('"It’s a different product" drops the product from the link and asks for 
   await expect(page.getByLabel('Short, neutral product name')).toBeVisible();
 });
 
+test('"Your submissions": a button under the check, sign-in that comes back to the page, and the list', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('guides/submit/');
+  await page.getByRole('region', { name: 'Is it already on Unearthed?' }).getByRole('link', { name: 'Your submissions' }).click();
+  await expect(page).toHaveURL(/\/submissions\/mine\/$/);
+  await expect(page.getByRole('heading', { name: 'Your submissions', level: 1 })).toBeVisible();
+  // Signed out: sign-in asks the Worker to come back here.
+  await expect(page.getByRole('link', { name: 'Sign in with GitHub' })).toHaveAttribute('href', `${API}/auth/login?to=mine`);
+
+  // Back from sign-in.
+  await page.goto('submissions/mine/?back#session=good-token');
+  await expect(page).toHaveURL(/\/submissions\/mine\/\?back$/);
+  await expect(page.getByText('Signed in as octo.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fix a typo' })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+  // The same session works on the form, which links back.
+  await page.goto('guides/submit/online/');
+  await page.getByRole('link', { name: 'Your submissions' }).click();
+  await expect(page.getByText('Signed in as octo.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('link', { name: 'Sign in with GitHub' })).toBeVisible();
+});
+
 test('a new product: the submitter chooses its main photo', async ({ page }) => {
   let sent = '';
   await stubApi(page, (b) => (sent = b.toString('latin1')));

@@ -70,7 +70,8 @@ const options = {
             </a>
           </p>
           <p class="mt-2" data-when="signed-in" hidden>
-            Signed in as <strong data-slot="login" />. <button type="button" class="underline" data-action="sign-out">Sign out</button>
+            Signed in as <strong data-slot="login" />. <a href={paths.mySubmissions()}>Your submissions</a> ·{' '}
+            <button type="button" class="underline" data-action="sign-out">Sign out</button>
           </p>
           <p class="form-status mt-3" role="alert" data-slot="auth-error" data-tone="error" hidden />
         </section>
