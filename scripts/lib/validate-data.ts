@@ -53,9 +53,12 @@ function formatZodIssues(err: z.ZodError): string[] {
   });
 }
 
+/** A glob with only `*` (one path segment) as a regular expression: everything else matched literally. */
+const globToRegExp = (glob: string) => new RegExp(`^${glob.split('*').map((part) => part.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')).join('[^/]+')}$`);
+
 /** Where every file the data is read from may be (COLLECTIONS' patterns), and report photos. */
 const RECORD_FILES = [
-  ...Object.values(COLLECTIONS).map((c) => new RegExp(`^${c.pattern.replace(/[.]/g, '\\.').replace(/\*/g, '[^/]+')}$`)),
+  ...Object.values(COLLECTIONS).map((c) => globToRegExp(c.pattern)),
   /^reports\/[^/]+\/[^/]+\/photos\/[^/]+$/,
 ];
 
