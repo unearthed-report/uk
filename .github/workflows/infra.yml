@@ -255,11 +255,18 @@ jobs:
       TF_VAR_contact_forward_to: ${{ secrets.CONTACT_FORWARD_TO }}
       TF_IN_AUTOMATION: '1'
     steps:
+      # Exactly the App's permissions (docs/apps/infra-app.md), named so the token never picks up
+      # one the App is given later.
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app
         with:
           client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
           private-key: ${{ secrets.INFRA_APP_PRIVATE_KEY }}
+          permission-administration: write
+          permission-pages: write
+          permission-actions-variables: write
+          permission-issues: write
+          permission-members: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
