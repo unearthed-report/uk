@@ -204,12 +204,36 @@ jobs:
           restore-keys: site-images-
       - run: npm run build
 
+  # The version of Playwright in package-lock.json, so the smoke tests run in its own image.
+  playwright-version:
+    name: Which Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pw.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: pw
+        run: |
+          version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No Playwright version in package-lock.json"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   # The fixture has known, published content, so the smoke tests can check it. Built and tested
   # under a sub-path (GitHub Pages project site) and at the root (custom domain).
+  # They run in Microsoft's Playwright image for the same version, which has Chromium and its
+  # system libraries already installed: no apt-get, so no waiting on Ubuntu's package mirrors.
   smoke:
     name: Smoke tests (${{ matrix.base }})
+    needs: playwright-version
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
     strategy:
       fail-fast: false
       matrix:
@@ -230,40 +254,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # Playwright's browser, kept between runs for each Playwright version. A pull request's runs
-      # write their own cache, which main never reads.
-      - name: Which Playwright
-        id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: browsers
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
-      # The system libraries come from Ubuntu's package mirror (they can't be cached), usually in
-      # 10-35 seconds. A stuck mirror can hang it, so each try gives up after a few minutes and
-      # the step tries once more.
-      - name: Install the browser
-        if: steps.browsers.outputs.cache-hit != 'true'
-        # timeout stops Playwright, not the apt-get it started, which keeps the package lock: apt
-        # waits for the lock (DPkg::Lock::Timeout) rather than failing the retry straight away.
-        run: |
-          echo 'DPkg::Lock::Timeout "180";' | sudo tee /etc/apt/apt.conf.d/90-lock-timeout > /dev/null
-          timeout 240 npx playwright install --with-deps chromium || {
-            echo "::warning::Installing the browser didn't finish; trying again."
-            sudo dpkg --configure -a || true
-            timeout 420 npx playwright install --with-deps chromium
-          }
-      - name: Install the browser's system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        # As above: the retry waits for the package lock an unfinished apt-get still holds.
-        run: |
-          echo 'DPkg::Lock::Timeout "180";' | sudo tee /etc/apt/apt.conf.d/90-lock-timeout > /dev/null
-          timeout 120 npx playwright install-deps chromium || {
-            echo "::warning::Installing the browser's system libraries didn't finish (a slow package mirror?); trying again."
-            sudo dpkg --configure -a || true
-            timeout 300 npx playwright install-deps chromium
-          }
       - run: npm run build
       - run: npm run linkcheck
       - run: npm run test:e2e
@@ -279,7 +269,7 @@ jobs:
   # The required check, by the name main's ruleset expects.
   test:
     name: Test and build
-    needs: [unit, build, smoke]
+    needs: [unit, build, playwright-version, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
