@@ -83,6 +83,7 @@ jobs:
         run: |
           if used=$(grep -rl --include=report.md "$SHA" data/reports); then
             echo "::warning::These reports still use the photo; edit or remove them too: $used"
+            # shellcheck disable=SC2001 # Prefixes every line, which ${used//…} can't.
             { echo "### Still used by"; echo; echo "$used" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No report in the data uses it."

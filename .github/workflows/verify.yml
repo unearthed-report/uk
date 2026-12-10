@@ -19,7 +19,7 @@
 name: Verify command
 
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] the allowed job checks write access first; see Security above
     types: [created]
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
   slim:
     needs: allowed
     if: needs.allowed.outputs.allowed == 'true'
-    uses: ./.github/workflows/slim.yml
+    uses: ./.github/workflows/slim.yml # zizmor: ignore[secrets-inherit] environment secrets only; see below
     with:
       pr: ${{ github.event.issue.number }}
       actor: ${{ github.event.comment.user.login }}

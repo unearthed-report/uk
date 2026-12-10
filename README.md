@@ -44,6 +44,7 @@ npm run dev        # http://localhost:4321 — shows drafts and unreviewed repor
 | `npm run test:e2e` | Playwright smoke tests against a built site |
 | `npm run linkcheck` | Follow every internal link in `dist/` |
 | `npm run check` | Type-check (Astro + TypeScript) |
+| `npm run lint:workflows` | Lint `.github/workflows/`: actionlint (with shellcheck for `run:` scripts) and zizmor for security problems. Installed by the dev container; CI runs them on pull requests, sandboxed (`.github/workflows/ci.yml`, "Lint workflows") |
 | `npm run forms` | Regenerate the GitHub issue forms from `data/` |
 | `npm run images:placeholders` | Create placeholder photos for drafts |
 | `npm run og:image` | Regenerate the social preview image `public/og.png` |

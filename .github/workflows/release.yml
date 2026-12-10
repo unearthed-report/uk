@@ -97,6 +97,7 @@ jobs:
           tar -C "$RUNNER_TEMP/worker" -czf "$out/worker.tar.gz" .
           # What the release is and how it was built. A deploy reads this, and checks it against
           # the attestation.
+          # shellcheck disable=SC2016 # A JavaScript program, single-quoted so the shell leaves it alone.
           node -e '
             const fs = require("node:fs"), crypto = require("node:crypto"), path = require("node:path");
             const e = process.env, out = process.argv[1];
