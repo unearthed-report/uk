@@ -373,7 +373,10 @@ The steps stay here as a record of what each setting is for. Change those settin
    for sign-in with the callback `http://localhost:8787/auth/callback`.
 2. Copy `worker/.dev.vars.example` to `worker/.dev.vars` and fill it in. Set `GITHUB_REPO`,
    `GITHUB_APP_ID`, and the OAuth App's ID as `GITHUB_CLIENT_ID`, in `wrangler.jsonc`'s `vars` (or pass `--var`).
-3. `npm run worker:dev` (serves on http://localhost:8787).
+3. `npm run worker:dev -- --var GITHUB_CLIENT_ID:<id>` (serves on http://localhost:8787). It passes
+   `--local-upstream localhost:8787`: without it, `wrangler dev` gives requests the route's host
+   (api.unearthed.org.uk), so sign-in asks GitHub to come back there, and GitHub refuses the callback.
+   Sign-in, the lookup and the form work without the App; only sending a submission needs its key.
 4. In another terminal: `SUBMIT_API=http://localhost:8787 npm run dev`, and open
    http://localhost:4321/guides/submit/online/
 

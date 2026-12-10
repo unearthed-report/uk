@@ -39,7 +39,7 @@
     "infra:bootstrap": "bash infra/bootstrap.sh",
     "forms": "tsx scripts/make-issue-forms.ts",
     "worker:data": "tsx scripts/worker-data.ts",
-    "worker:dev": "npm run worker:data && wrangler dev --config worker/wrangler.jsonc",
+    "worker:dev": "npm run worker:data && wrangler dev --config worker/wrangler.jsonc --port 8787 --local-upstream localhost:8787",
     "worker:deploy": "npm run worker:data && wrangler deploy --config worker/wrangler.jsonc"
   },
   "dependencies": {
