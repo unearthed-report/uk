@@ -1,6 +1,6 @@
 # Design: releases and environments
 
-Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow) in review. It replaces two items of CLAUDE.md's "Next" list
+Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow): #107. It replaces two items of CLAUDE.md's "Next" list
 ("Wrangler environments" and "Move Unearthed to its own Cloudflare account"): both become phases
 here. How things are today is in [architecture.md](architecture.md); as each phase merges, its
 part of the diagrams below moves there.
@@ -205,7 +205,7 @@ Cloudflare's cache, as today.
 
 | PR | What | Where | Done |
 |---|---|---|---|
-| 1 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a pre-release with `release.json` (the commit, data or code, each file's SHA-256, the addresses the site was built for) and notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml, scripts/release-info.ts, scripts/lib/release.ts | |
+| 1 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a pre-release with `release.json` (the commit, data or code, each file's SHA-256, the addresses the site was built for) and notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml, scripts/release-info.ts, scripts/lib/release.ts | #107 |
 | 2 | **Deploy a release.** The deploy workflow takes a release (the new one, or any earlier one by hand: rollback), verifies the attestation, and deploys its files: the site to GitHub Pages, the Worker with `wrangler deploy --no-bundle`, both to 100%. No more building in deploy.yml; what needs deploying is worked out by comparing the release with what's live, as the `changes` job does now. The daily rebuild and photos.yml's `site_only` run (see "Open questions") | .github/workflows/deploy.yml, photos.yml | |
 | 3 | **Tags and environments in infra:** the `v*` tag ruleset; `production` with maintainers as reviewers; `production-data` | infra/ | |
 
