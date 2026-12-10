@@ -1,0 +1,127 @@
+# Makes a release for every push to main (docs/releases-and-environments.md, phase 1): the site
+# and the API Worker built once, attached to a GitHub release with a build-provenance attestation,
+# so a deploy can deploy exactly what was built. Tags are dates: v2026.12.10.1, v2026.12.10.2, …
+#
+# Each release is a pre-release ("not fully in production yet"). Nothing deploys from releases yet:
+# deploy.yml still builds from source until phase 1's PR 2.
+#
+# No secrets: the build needs none, and the Worker's secrets and settings are given at deploy time.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two runs can't pick the same tag. GitHub keeps only the newest waiting run;
+# the next release's notes then cover the commits the dropped one would have.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  SITE_URL: ${{ vars.SITE_URL || 'https://unearthed.org.uk' }}
+  API_URL: ${{ vars.API_URL || 'https://api.unearthed.org.uk' }}
+  PHOTOS_URL: ${{ vars.PHOTOS_URL || format('{0}/photos', vars.API_URL || 'https://api.unearthed.org.uk') }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the tag and the release
+      id-token: write # the attestation's signing certificate
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the previous release's tag, and what changed since
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: What this release is
+        id: info
+        run: node scripts/release-info.ts | tee -a "$GITHUB_OUTPUT"
+
+      - if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
+        run: npm ci --ignore-scripts
+      # As deploy.yml's build: full-size photos (downloaded by validate, which checks them) and the
+      # images Astro made last time.
+      - if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .photos
+            node_modules/.astro/assets
+          key: site-images-${{ hashFiles('data/reports/**/report.md') }}
+          restore-keys: site-images-
+      - name: Build
+        if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
+        env:
+          BASE_PATH: /
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          SUBMIT_API: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' && env.API_URL || '' }}
+          TAG: ${{ steps.info.outputs.tag }}
+          KIND: ${{ steps.info.outputs.kind }}
+          PREVIOUS: ${{ steps.info.outputs.previous }}
+        run: |
+          npm run validate
+          npm run build
+          # The Worker bundle, without deploying: the same command deploy.yml uses, so the same
+          # bundle. Its settings and secrets are passed when it's deployed.
+          npm run worker:data
+          npx wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/worker"
+
+          out="$RUNNER_TEMP/release"
+          mkdir -p "$out"
+          tar -C dist -czf "$out/site-production.tar.gz" .
+          tar -C "$RUNNER_TEMP/worker" -czf "$out/worker.tar.gz" .
+          # What the release is and how it was built. A deploy reads this, and checks it against
+          # the attestation.
+          node -e '
+            const fs = require("node:fs"), crypto = require("node:crypto"), path = require("node:path");
+            const e = process.env, out = process.argv[1];
+            const file = (f) => ({ file: f, sha256: crypto.createHash("sha256").update(fs.readFileSync(path.join(out, f))).digest("hex") });
+            fs.writeFileSync(path.join(out, "release.json"), JSON.stringify({
+              tag: e.TAG, commit: e.GITHUB_SHA, kind: e.KIND, previous: e.PREVIOUS || null,
+              run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}`,
+              site: { production: { ...file("site-production.tar.gz"), siteUrl: e.SITE_URL, submitApi: e.SUBMIT_API || null, photosUrl: e.PHOTOS_URL } },
+              worker: file("worker.tar.gz"),
+            }, null, 2) + "\n");
+          ' "$out"
+          cat "$out/release.json"
+
+      - name: Attest
+        if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release/site-production.tar.gz
+            ${{ runner.temp }}/release/worker.tar.gz
+            ${{ runner.temp }}/release/release.json
+
+      - name: Publish the release
+        if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.info.outputs.tag }}
+          KIND: ${{ steps.info.outputs.kind }}
+          PREVIOUS: ${{ steps.info.outputs.previous }}
+        run: |
+          case "$KIND" in
+            data) summary="Evidence data only: the code is the same as ${PREVIOUS}." ;;
+            *) summary="Changes code${PREVIOUS:+ since ${PREVIOUS}}." ;;
+          esac
+          notes="$summary"$'\n\n'"Built from ${GITHUB_SHA} by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Check a file with \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`."
+          start=()
+          if [ -n "$PREVIOUS" ]; then start=(--notes-start-tag "$PREVIOUS"); fi
+          gh release create "$TAG" "$RUNNER_TEMP"/release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
+            --prerelease --latest=false --notes "$notes" --generate-notes "${start[@]}"

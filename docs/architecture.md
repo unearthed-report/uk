@@ -5,7 +5,7 @@ What runs where, what talks to what, and where data is kept. **This page shows w
 request. Planned changes are drawn in their design documents, not here: see
 [submission-store.md](submission-store.md#target-architecture) for the next ones.
 
-Last checked against the code: 2026-12-09.
+Last checked against the code: 2026-12-10.
 
 ## The parts
 
@@ -31,8 +31,9 @@ flowchart LR
   subgraph GH["GitHub: unearthed-report/uk"]
     repo[("main<br/>data/ with previews")]
     prs["Pull requests<br/>+ merge queue"]
-    actions["Actions<br/>ci · deploy · photos<br/>verify · slim<br/>remove-photo · infra"]
+    actions["Actions<br/>ci · deploy · release · photos<br/>verify · slim<br/>remove-photo · infra"]
     pages["GitHub Pages<br/>static site"]
+    releases[("Releases<br/>pre-releases, attested<br/>not deployed yet")]
     subapp{{"Submission App"}}
     revapp{{"Review App"}}
   end
@@ -62,6 +63,7 @@ flowchart LR
   actions -- "build downloads every full photo" --> r2pub
   actions -- "deploy" --> pages
   actions -- "deploy" --> worker
+  actions -- "site + Worker, built once" --> releases
   actions -- "move full photos, open PR" --> prs
 ```
 
@@ -145,4 +147,5 @@ flowchart LR
 | Daily 05:40 UTC | check every recorded listing, Wayback snapshot, open a self-merging PR | Worker `scheduled` |
 | Daily 17:10 UTC | email product watchers about changes | Worker `scheduled` |
 | Daily 05:17 UTC, and every push to `main` | build and deploy the site and the Worker | deploy.yml |
+| Every push to `main` | build the site and the Worker once, attest them, publish a pre-release (nothing deploys from it yet: [releases-and-environments.md](releases-and-environments.md)) | release.yml |
 | Weekly | infra drift check | infra.yml |
