@@ -5,3 +5,4 @@ identifiers:
   model_codes: [X100]
   brands: [Examplux, Lumexample]
 hero_photo: { report: 2026-10-01-test1, file: 01-as-delivered.jpg }
+hero_video: 2026-10-01-test1

@@ -260,6 +260,15 @@ const options = {
               This is a new product on Unearthed. Choose its main photo, the one shown at the top of its page and in lists: ideally the whole product, clearly lit.
             </p>
             <ol class="mt-4 grid gap-4" data-slot="photos" />
+            <div class="field mt-6">
+              <label for="f-video-url">A video on YouTube (optional)</label>
+              <span class="hint" id="f-video-hint">If you filmed a test or the product, put it on YouTube (it can be unlisted) and paste its link. A maintainer watches it before it’s published, and it’s shown as a link to YouTube.</span>
+              <input id="f-video-url" name="videoUrl" type="url" aria-describedby="f-video-hint" autocomplete="off" maxlength="2000" />
+            </div>
+            <div class="field" data-slot="video-caption" hidden>
+              <label for="f-video-caption">What does the video show?</label>
+              <input id="f-video-caption" name="videoCaption" maxlength="500" />
+            </div>
           </fieldset>
 
           <fieldset class="form-section" data-when-outcome="problems">

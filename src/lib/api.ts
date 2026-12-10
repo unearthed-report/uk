@@ -75,6 +75,8 @@ export const reportOut = z.object({
     }),
   ),
   photos: z.array(photoOut),
+  /** A YouTube video of the product, linked from the report. */
+  video: z.object({ url: z.string(), caption: z.string() }).nullable(),
   account: z.string(),
 });
 
@@ -125,6 +127,8 @@ export const productSummaryOut = z.object({
   report_count: z.number().int(),
   identifiers: z.object({ model_codes: z.array(z.string()), brands: z.array(z.string()), eans: z.array(z.string()) }),
   hero_photo: z.string().nullable(),
+  /** The YouTube video shown at the top of the product's page (one of its reports'). */
+  hero_video: z.string().nullable(),
   /** "problems": at least one listing has a problem report. "checked": only "no problems found" reports. Not a safety certificate. */
   kind: z.enum(['problems', 'checked']),
   last_checked_no_problems: z.object({ date, current: z.boolean() }).nullable(),
@@ -251,6 +255,7 @@ export function productSummary(p: ProductView, ctx: ApiContext): z.infer<typeof 
     report_count: p.reports.length,
     identifiers: p.data.identifiers,
     hero_photo: p.heroPhoto ? ctx.photoUrl(p.heroPhoto) : null,
+    hero_video: p.heroVideo?.watch ?? null,
     kind: p.kind,
     last_checked_no_problems: checkedJson(latestCheck(p)),
   };
@@ -313,6 +318,7 @@ export function reportJson(r: ReportView, ctx: ApiContext): z.infer<typeof repor
       quote: nul(a.quote),
     })),
     photos: r.photos.map((p) => ({ file: p.file, caption: p.caption, kind: p.kind, url: ctx.photoUrl(p) })),
+    video: r.video ? { url: r.video.watch, caption: r.video.caption } : null,
     account: r.body,
   };
 }
