@@ -39,6 +39,8 @@ export interface ScaffoldInput {
     /** Checks that found nothing wrong. With no findings, at least 3 make a "no problems found" report. */
     passed?: { hazard: string; description: string; photos: string[] }[];
     photos?: ScaffoldPhoto[];
+    /** One YouTube video. */
+    video?: { url: string; caption: string };
     actions?: ScaffoldAction[];
     /** The contributor's account (the report body). Blank becomes a TODO. */
     account?: string;
@@ -154,6 +156,7 @@ export function scaffold(input: ScaffoldInput): { files: ScaffoldFile[]; reportI
     submitted_by: r.submittedBy || 'anonymous',
     verification: 'pending',
     photos: (r.photos ?? []).map((p) => ({ file: p.file, caption: p.caption, kind: p.kind, ...(p.sha256 && { sha256: p.sha256 }) })),
+    ...(r.video && { video: { url: r.video.url, caption: r.video.caption } }),
     findings: r.findings.map((f) => ({
       hazard: f.hazard,
       description: f.description?.trim() || TODO_DESCRIPTION,

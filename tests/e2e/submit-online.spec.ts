@@ -169,6 +169,8 @@ test('fills in from the listing and submits evidence with a cleaned photo', asyn
   await expect(page.getByText(/location data removed/)).toBeVisible();
   await page.getByLabel('What does it show?').fill('The plug face.');
   await page.getByLabel('Kind').selectOption('plug');
+  // A channel isn't a video.
+  await page.getByLabel('A video on YouTube (optional)').fill('https://www.youtube.com/@SomeChannel');
 
   await page.getByRole('button', { name: 'Add someone you told' }).click();
   await page.getByLabel('Organisation').fill('Amazon UK customer service');
@@ -176,6 +178,10 @@ test('fills in from the listing and submits evidence with a cleaned photo', asyn
   await page.getByRole('button', { name: 'Submit evidence' }).click();
   await expect(page.getByText(/Please tick the box/)).toBeVisible();
   await page.getByRole('checkbox', { name: /I understand this becomes a public pull request/ }).check();
+  await page.getByRole('button', { name: 'Submit evidence' }).click();
+  await expect(page.getByText(/The video link must be to one YouTube video/)).toBeVisible();
+  await page.getByLabel('A video on YouTube (optional)').fill('https://youtu.be/Ab3_dE-fGh1');
+  await page.getByLabel('What does the video show?').fill('The continuity test.');
   await page.getByRole('button', { name: 'Submit evidence' }).click();
   await expect(page.getByText('Tell us what happened under “In your own words”.')).toBeVisible();
   await page.getByLabel('What you bought, what you found, and what happened next').fill('I bought it and opened the plug.');
@@ -196,6 +202,7 @@ test('fills in from the listing and submits evidence with a cleaned photo', asyn
   const json = JSON.parse(sent.match(/name="data"\r\n\r\n(.*?)\r\n--/s)![1]!);
   expect(json).toMatchObject({
     listingUrl: 'https://www.amazon.co.uk/dp/B0WEBLAMP1',
+    video: { url: 'https://youtu.be/Ab3_dE-fGh1', caption: 'The continuity test.' },
     listing: {
       title: 'Retro Lamp E27 40W T1004, Industrial Desk Light',
       soldBy: 'third-party',

@@ -7,6 +7,7 @@
  * the submission until its pull request opens.
  */
 import { listingAnchor } from '../lib/already-reported';
+import { youTubeId } from '../lib/youtube';
 import { guessCategory, guessModelCodes, shortTitle } from '../../scripts/lib/listing-page';
 import { findProductMatches, withSimilar, type ProductCandidate } from '../lib/product-match';
 import { isPending, list as listOf, pullRequestItem, STATE_LABEL, STATE_TONE, submissionItem, type OwnPullRequest, type PublicSubmission } from './submissions';
@@ -575,6 +576,7 @@ export function startSubmitForm() {
       add('What I saw', (field<HTMLTextAreaElement>(`desc-${h}`)?.value ?? '').trim());
     }
     photos.forEach((p, i) => add(`Photo ${i + 1}`, $<HTMLInputElement>(p.el, 'input[name="ph-caption"]')!.value.trim()));
+    add('Video', [val('videoUrl'), val('videoCaption')].filter(Boolean).join(' · '));
     actionList.querySelectorAll<HTMLElement>('[data-action-row]').forEach((row) => {
       const get = (n: string) => ($<HTMLInputElement>(row, `[name="${n}"]`)?.value ?? '').trim();
       out.push(`\nReported to ${get('organisation')} (${get('to')}) on ${get('date')}: ${get('outcome')}`);
@@ -591,6 +593,13 @@ export function startSubmitForm() {
     } catch {
       note.textContent = 'Couldn’t copy automatically. Select the text in each box and copy it across.';
     }
+  });
+
+  // The video's caption is asked for once there's a link.
+  const videoCaption = slot(form, 'video-caption');
+  field('videoUrl')!.addEventListener('input', () => {
+    videoCaption.hidden = !val('videoUrl');
+    field<HTMLInputElement>('videoCaption')!.required = !!val('videoUrl');
   });
 
   showOutcome();
@@ -623,6 +632,14 @@ export function startSubmitForm() {
         `Every ${none ? 'check' : 'problem'} needs at least one photo that shows it. Tick “${hazardLabel(unphotographed)}” under a photo, or add one.`,
         'error',
       );
+    }
+    if (val('videoUrl') && !youTubeId(val('videoUrl'))) {
+      field('videoUrl')!.focus();
+      return status(submitStatus, 'The video link must be to one YouTube video, like https://youtu.be/… or https://www.youtube.com/watch?v=…', 'error');
+    }
+    if (val('videoUrl') && !val('videoCaption')) {
+      field('videoCaption')!.focus();
+      return status(submitStatus, 'Say what the video shows.', 'error');
     }
     if (!none && !val('account')) {
       field('account')!.focus();
@@ -682,6 +699,7 @@ export function startSubmitForm() {
           kind: $<HTMLSelectElement>(p.el, 'select[name="ph-kind"]')!.value,
         })),
         ...(!found.existing && !existingProduct && heroIndex() >= 0 && { heroPhoto: heroIndex() }),
+        ...(val('videoUrl') && { video: { url: val('videoUrl'), caption: val('videoCaption') } }),
         // Nobody is told about a product that passed: that route has no "Who you told".
         actions: none ? [] : [...actionList.querySelectorAll<HTMLElement>('[data-action-row]')].map((row) => {
           const get = (n: string) => ($<HTMLInputElement>(row, `[name="${n}"]`)?.value ?? '').trim();
