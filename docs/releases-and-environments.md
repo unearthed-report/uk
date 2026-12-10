@@ -42,8 +42,8 @@ writes for real, so it's production, and it goes out as a production rollout.
 - **A new release goes to staging first,** as a pre-release.
 - **Production rollouts are gradual:** once a maintainer approves, a release gets a share of
   production's traffic (10% at first), then 100%. Taking it back is a Workers rollback, in seconds.
-  A release whose code is the same as production's (a data-only merge) goes straight to 100%, so
-  approved reports never wait on anyone.
+  A data-only merge is released on production's code and goes straight to 100%: data never waits
+  for code, so approved reports never wait on anyone.
 - **Previews of the site for every branch** in this repository, against the staging API.
 
 ## Target architecture
@@ -112,6 +112,7 @@ sequenceDiagram
   participant S as Staging
   participant P as Production
 
+  Note over M,P: data merged meanwhile is released on production's code, and goes straight out
   M->>Q: merge a code PR
   Q->>R: push to main
   R->>R: build the site (once per environment) and the Worker bundle
@@ -135,10 +136,18 @@ sequenceDiagram
 
 ### A data change
 
-A data-only merge (a report, the daily listing check, a photo move) makes a release too. Its code
-is the same as production's, so the deploy workflow sends it to staging and production, straight
-to 100%, with no one waiting. If a code release is waiting for approval, the data release contains
-that code too, so it waits with it; roll code releases out promptly.
+**Data never waits for code.** Merging data works as it does today (review, `/verify`, the merge
+queue, self-merging listing checks); this plan only changes what happens after.
+
+A data-only merge (a report, the daily listing check, a photo move) makes a release too, built
+from **production's code and `main`'s data**, and the deploy workflow sends it to staging and
+production, straight to 100%, with no one waiting. Usually production's code is `main`'s. When a
+code release is waiting for its rollout, it isn't: the data release is built from the production
+release's code with `main`'s `data/` on top, so the waiting code stays out of it.
+
+The one exception is data that needs code not yet in production (a report using a new field). It
+fails validation against production's code, so its release waits for that code's rollout, and the
+run says why.
 
 ## Decisions
 
@@ -146,7 +155,8 @@ Made while writing this plan; each can be changed before its phase starts.
 
 1. **A release for every merge to `main`.** Not only for code: a data merge changes the site, and
    the same "build once, deploy what was built" rule should hold for it. Releases will be
-   frequent (a few a day); their notes say whether they're data only.
+   frequent (a few a day); their notes say whether they're data only. A data release names the
+   code it was built with (a release tag) and the data (a commit on `main`); see "A data change".
 2. **Versions are dates:** `v2026.12.10.1`, `v2026.12.10.2`, …. A website has no API users to
    promise compatibility to, so semver says nothing useful.
 3. **Pre-release means "not fully in production yet".** Completing the rollout clears the flag and
@@ -223,10 +233,10 @@ production changed.
 
 | PR | What | Where | Done |
 |---|---|---|---|
-| 9 | **Pre-release to staging, then a gradual production rollout.** A new release goes to staging; with the `production` approval, both Workers get a new version at 10%; completing (100%, marked latest) or rolling back are buttons on the run. Data-only releases go through `production-data` straight to 100% | .github/workflows/deploy.yml, docs/runbook.md | |
+| 9 | **Pre-release to staging, then a gradual production rollout.** A new release goes to staging; with the `production` approval, both Workers get a new version at 10%; completing (100%, marked latest) or rolling back are buttons on the run. Data-only releases are built from production's code and `main`'s data, and go through `production-data` straight to 100%, even while a code release waits | .github/workflows/deploy.yml, docs/runbook.md | |
 
 Done when a code change reaches production only after staging and an approval, at 10% first, and a
-data change reaches it with no one waiting.
+data change merged while it waits reaches production with no one waiting, without that code.
 
 ### Phase 5: branch previews
 
