@@ -17,3 +17,8 @@ output "codeql_query_suite" {
   description = "CodeQL default setup's query suite; the workflow sets it (no provider resource)."
   value       = var.code_scanning.query_suite
 }
+
+output "immutable_releases" {
+  description = "Whether releases are immutable; the workflow sets it (no provider resource)."
+  value       = var.immutable_releases
+}

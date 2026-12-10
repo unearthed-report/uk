@@ -319,6 +319,54 @@ resource "github_repository_ruleset" "dependabot_branches" {
   }
 }
 
+# Release tags (v2026.12.10.1, …; .github/workflows/release.yml). Only workflows may create them:
+# a deploy trusts only files attested by release.yml on main, but a stray tag would still upset the
+# numbering and the release notes. And nobody, admins included, may move or delete one, so a tag
+# always names the commit its release was built from. Immutable releases (immutable_releases,
+# set by the workflow) also lock each published release's tag and files.
+resource "github_repository_ruleset" "release_tags_created" {
+  name        = "release tags: created by workflows"
+  repository  = github_repository.site.name
+  target      = "tag"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["refs/tags/v*"]
+      exclude = []
+    }
+  }
+
+  bypass_actors {
+    actor_id    = 15368 # GitHub Actions: release.yml's GITHUB_TOKEN
+    actor_type  = "Integration"
+    bypass_mode = "always"
+  }
+
+  rules {
+    creation = true
+  }
+}
+
+resource "github_repository_ruleset" "release_tags_kept" {
+  name        = "release tags: never moved or deleted"
+  repository  = github_repository.site.name
+  target      = "tag"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["refs/tags/v*"]
+      exclude = []
+    }
+  }
+
+  rules {
+    update   = true
+    deletion = true
+  }
+}
+
 # Environments holding secrets: only jobs on main can use them, and admins can't bypass that.
 resource "github_repository_environment" "secrets" {
   for_each = var.secret_environments

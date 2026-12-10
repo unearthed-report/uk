@@ -216,6 +216,11 @@ variable "actions_policy" {
   })
 }
 
+variable "immutable_releases" {
+  description = "Lock each published release's tag and files, and have GitHub sign a release attestation for it. Set by the workflow (no provider resource)."
+  type        = bool
+}
+
 variable "secret_scanning_non_provider_patterns" {
   description = "Also look for generic secrets (passwords, private keys, connection strings), not just known token formats."
   type        = bool
