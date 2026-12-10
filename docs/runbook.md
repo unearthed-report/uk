@@ -3,7 +3,7 @@
 What to do, fastest first. Every switch here is either a repository variable, or a line in `infra/`
 or `worker/wrangler.jsonc` changed by pull request. Nothing needs a dashboard unless it says so.
 
-**Switches that take effect on a Worker deploy:** the Worker's settings are `worker_settings` in [infra/envs/production.tfvars](../infra/envs/production.tfvars). Infra sets them as repository variables when the pull request merges; then run **Actions → Deploy → Run workflow** (a manual run always redeploys the Worker). **In an emergency** (AI or email misbehaving), set the repository variable by hand (Settings → Secrets and variables → Actions → Variables), run Deploy, and open the tfvars pull request straight after: the next infra apply puts back whatever tfvars says.
+**Switches that take effect on a Worker deploy:** the Worker's settings are `worker_settings` in [infra/envs/production.tfvars](../infra/envs/production.tfvars). Infra sets them as repository variables when the pull request merges; then run **Actions → Deploy → Run workflow** (a manual run deploys the newest release, and redeploys the Worker unless you choose otherwise). **In an emergency** (AI or email misbehaving), set the repository variable by hand (Settings → Secrets and variables → Actions → Variables), run Deploy, and open the tfvars pull request straight after: the next infra apply puts back whatever tfvars says.
 
 | Switch | Where | Effect |
 |---|---|---|
@@ -58,7 +58,7 @@ The merge queue waits for every required check: Validate data, Test and build, P
 
   Logs never hold email addresses, IP addresses or what anyone wrote ([worker/src/log.ts](../worker/src/log.ts)).
 - **Counts over weeks:** `npm run stats:worker` (needs `CLOUDFLARE_ACCOUNT_ID` and an Analytics Read token, like `stats:lookups`) shows submissions per day or week, median queue wait and review time, and every event by outcome, for up to 3 months.
-- **A bad Worker deploy:** revert the pull request (the merge queue redeploys), or `npx wrangler rollback --config worker/wrangler.jsonc` for the previous version straight away.
+- **A bad deploy (site or Worker):** go back to an earlier release: **Actions → Deploy → Run workflow**, with `tag` set to the last good release (Code → Releases; the latest one is what was live) and `worker: auto` (the Worker is redeployed only if its code differs). That release becomes the latest. Then revert the pull request; its merge makes a new release, which is deployed as usual. For the Worker alone, `npx wrangler rollback --config worker/wrangler.jsonc` goes back to its previous version straight away.
 
 ## A flood of submissions or spam
 
@@ -82,4 +82,4 @@ Rotate it straight away. [credentials.md](credentials.md) says where each one li
 |---|---|
 | **Daily listing checks** (the Worker, 05:40 UTC) | Open an issue labelled `listing-check` when they can't read listing pages. While yesterday's pull request is still open, a run does nothing. |
 | **Monday infra drift check** | Read-only (the `infra-plan` environment). Fails if a setting was changed by hand. Change `infra/` to match, or run the workflow by hand to put it back (that run's apply waits for your approval). |
-| **Daily site deploy** (05:17 UTC) | Keeps published counters current. A failure leaves yesterday's site up. |
+| **Daily release** (05:17 UTC, release.yml) | A new release of `main`, then its deploy, to keep published counters current. A failure leaves yesterday's site up. |

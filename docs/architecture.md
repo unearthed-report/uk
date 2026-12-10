@@ -33,7 +33,7 @@ flowchart LR
     prs["Pull requests<br/>+ merge queue"]
     actions["Actions<br/>ci · deploy · release · photos<br/>verify · slim<br/>remove-photo · infra"]
     pages["GitHub Pages<br/>static site"]
-    releases[("Releases<br/>pre-releases, attested<br/>not deployed yet")]
+    releases[("Releases<br/>site + Worker, attested")]
     subapp{{"Submission App"}}
     revapp{{"Review App"}}
   end
@@ -61,9 +61,9 @@ flowchart LR
   prs -- "merge" --> repo
   repo --> actions
   actions -- "build downloads every full photo" --> r2pub
-  actions -- "deploy" --> pages
-  actions -- "deploy" --> worker
-  actions -- "site + Worker, built once" --> releases
+  actions -- "release: build once" --> releases
+  releases -- "deploy: checked, as built" --> pages
+  releases -- "deploy: checked, as built" --> worker
   actions -- "move full photos, open PR" --> prs
 ```
 
@@ -146,6 +146,6 @@ flowchart LR
 | Hourly (`17 * * * *`) | refresh open submission PRs; delete rejected photos; move photos to the public bucket; "Review rules" backstop; product embeddings | Worker `scheduled` |
 | Daily 05:40 UTC | check every recorded listing, Wayback snapshot, open a self-merging PR | Worker `scheduled` |
 | Daily 17:10 UTC | email product watchers about changes | Worker `scheduled` |
-| Daily 05:17 UTC, and every push to `main` | build and deploy the site and the Worker | deploy.yml |
-| Every push to `main` | build the site and the Worker once, attest them, publish a pre-release (nothing deploys from it yet: [releases-and-environments.md](releases-and-environments.md)) | release.yml |
+| Every push to `main`, and daily 05:17 UTC | build the site and the Worker once, attest them, publish a pre-release, start its deploy ([releases-and-environments.md](releases-and-environments.md)). The daily run keeps the published counters current | release.yml |
+| After each release | check the release's attestations, deploy the site and (if its code changed) the Worker, mark the release latest | deploy.yml |
 | Weekly | infra drift check | infra.yml |

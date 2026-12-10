@@ -1,9 +1,13 @@
 # Makes a release for every push to main (docs/releases-and-environments.md, phase 1): the site
 # and the API Worker built once, attached to a GitHub release with a build-provenance attestation,
-# so a deploy can deploy exactly what was built. Tags are dates: v2026.12.10.1, v2026.12.10.2, …
+# then starts deploy.yml to deploy exactly that. Tags are dates: v2026.12.10.1, v2026.12.10.2, …
 #
-# Each release is a pre-release ("not fully in production yet"). Nothing deploys from releases yet:
-# deploy.yml still builds from source until phase 1's PR 2.
+# Each release starts as a pre-release ("not fully in production yet"); deploy.yml marks it the
+# latest release once it's live.
+#
+# Also daily, and by hand (photos.yml runs it once it has made new photo sizes): a new release of
+# main even if nothing changed ("rebuild"), because the published counters change with the date and
+# the build reads the photo sizes in R2.
 #
 # No secrets: the build needs none, and the Worker's secrets and settings are given at deploy time.
 name: Release
@@ -11,6 +15,8 @@ name: Release
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +44,7 @@ jobs:
       contents: write # the tag and the release
       id-token: write # the attestation's signing certificate
       attestations: write
+      actions: write # to start deploy.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,12 +56,15 @@ jobs:
           cache: npm
       - name: What this release is
         id: info
-        run: node scripts/release-info.ts | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ]; then node scripts/release-info.ts; else node scripts/release-info.ts --rebuild; fi | tee -a "$GITHUB_OUTPUT"
 
       - if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
         run: npm ci --ignore-scripts
-      # As deploy.yml's build: full-size photos (downloaded by validate, which checks them) and the
-      # images Astro made last time.
+      # Full-size photos (downloaded by validate, which checks them) and the images Astro made last
+      # time from previews whose sizes aren't in R2 yet. Restored after npm ci, which empties node_modules.
       - if: steps.info.outputs.exists == 'false' && steps.info.outputs.kind != 'empty'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -76,8 +86,8 @@ jobs:
         run: |
           npm run validate
           npm run build
-          # The Worker bundle, without deploying: the same command deploy.yml uses, so the same
-          # bundle. Its settings and secrets are passed when it's deployed.
+          # The Worker bundle, without deploying. deploy.yml uploads it as it is (--no-bundle), with
+          # its settings and secrets.
           npm run worker:data
           npx wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/worker"
 
@@ -119,6 +129,7 @@ jobs:
         run: |
           case "$KIND" in
             data) summary="Evidence data only: the code is the same as ${PREVIOUS}." ;;
+            rebuild) summary="Rebuilt: nothing changed since ${PREVIOUS}. The published counters move with the date, and new photo sizes may be in use." ;;
             *) summary="Changes code${PREVIOUS:+ since ${PREVIOUS}}." ;;
           esac
           notes="$summary"$'\n\n'"Built from ${GITHUB_SHA} by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Check a file with \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`."
@@ -127,3 +138,12 @@ jobs:
           gh release create "$TAG" "$RUNNER_TEMP"/release/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
             --prerelease --latest=false --notes "$notes" --generate-notes "${start[@]}"
+
+      # A release made, or this commit's release already there (a re-run): deploy it. Only the
+      # Worker if its inputs changed; deploy.yml works that out.
+      - name: Deploy it
+        if: steps.info.outputs.kind != 'empty'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.info.outputs.tag }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG" -f worker=auto

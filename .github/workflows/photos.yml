@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: write # to start a deploy once new sizes are made
+      actions: write # to start a release once new sizes are made
     timeout-minutes: 15
     environment:
       name: photo-storage
@@ -85,10 +85,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           PHOTOS_URL: ${{ vars.PHOTOS_URL || format('{0}/photos', vars.API_URL || 'https://api.unearthed.org.uk') }}
         run: npm run photos:sizes
-      - name: Deploy the site, so it uses the new sizes
-        # Until then the site shows those photos' previews (src/lib/images.ts).
+      - name: Release and deploy the site, so it uses the new sizes
+        # Until then the site shows those photos' previews (src/lib/images.ts). The build reads
+        # sizes.json, so this is a new release of main (a "rebuild"); release.yml then deploys it.
+        # The Worker doesn't change, so only the site is deployed.
         if: ${{ !cancelled() && steps.sizes.outputs.made != '' && steps.sizes.outputs.made != '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: gh workflow run deploy.yml --repo "$REPO" --ref main -f site_only=true
+        run: gh workflow run release.yml --repo "$REPO" --ref main
