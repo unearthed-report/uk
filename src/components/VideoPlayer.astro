@@ -26,7 +26,7 @@ const thumb = !!(await videoThumb(video.id));
       data-title={video.caption}
       rel="nofollow noopener noreferrer"
       target="_blank"
-      class="group absolute inset-0 flex flex-col items-center justify-center gap-3 text-paper no-underline"
+      class="group absolute inset-0 flex flex-col items-center justify-center gap-3 text-white no-underline"
     >
       {
         thumb && (
@@ -36,17 +36,30 @@ const thumb = !!(await videoThumb(video.id));
           </>
         )
       }
-      <span class="relative flex h-16 w-24 items-center justify-center rounded-lg bg-alert transition group-hover:scale-105" aria-hidden="true">
+      <span class="relative flex h-16 w-24 items-center justify-center rounded-lg bg-[#c00] text-white shadow-[0_0_0_2px_#fff] transition group-hover:scale-105" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="h-9 w-9" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
       </span>
-      <span class="relative font-semibold [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">Play the video<span class="sr-only">: {video.caption}</span></span>
-      <span class="relative text-xs opacity-90 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">Plays from YouTube</span>
+      <span class="video-label relative font-semibold">Play the video<span class="sr-only">: {video.caption}</span></span>
+      <span class="video-label relative text-xs">Plays from YouTube</span>
     </a>
   </div>
   <figcaption class="bg-surface px-3 py-2 text-sm">
     {video.caption} · <a href={video.watch} rel="nofollow noopener noreferrer" target="_blank">Watch on YouTube</a>
   </figcaption>
 </figure>
+
+<style>
+  /* The same in light and dark themes: white text with a dark outline reads on any thumbnail. */
+  .video-label {
+    color: #fff;
+    text-shadow:
+      -1px -1px 0 #000,
+      1px -1px 0 #000,
+      -1px 1px 0 #000,
+      1px 1px 0 #000,
+      0 0 6px rgb(0 0 0 / 0.9);
+  }
+</style>
 
 <script>
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-video-player] a[data-embed]')) {
