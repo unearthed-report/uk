@@ -28,8 +28,9 @@ Cron (daily)   ──▶ each listing (page, or eBay's API) ──▶ Wayback sn
   requires signed commits), with a `Co-authored-by:` line for the user
   (`<id>+<login>@users.noreply.github.com`), so GitHub credits them too. Nobody needs a fork.
 - **Photos:** shrunk and re-encoded to JPEG in the browser (which drops EXIF/GPS), at up to
-  2000px plus a 640px preview. The Worker strips metadata segments again, and rejects anything
-  that isn't a JPEG or is over 1 MB. Full images go to the public R2 bucket
+  2000px plus a 640px preview. The Worker strips metadata again ([src/jpeg.ts](src/jpeg.ts): it
+  keeps only the segments a decoder needs, and nothing after the image's end; fuzzed by
+  tests/unit/jpeg.test.ts), and rejects anything that isn't a JPEG or is over 1 MB. Full images go to the public R2 bucket
   `unearthed-public-photos` as `<sha256>.jpg`, and nothing else does (previews and saved
   submissions stay in the private `unearthed-photos`). The bucket is served on its own domain,
   `PHOTOS_URL` (setup step 8), straight from R2 and cached by Cloudflare, so viewing a photo
