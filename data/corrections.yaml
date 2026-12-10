@@ -1,2 +1,12 @@
 # Public corrections log. Newest first. See CONTRIBUTING.md (For maintainers).
-[]
+- id: 2026-12-10-xb5d-findings
+  date: 2026-12-10
+  summary: >-
+    Removed three findings from report 2026-12-07-xb5d: "Live parts can be touched", which its
+    photos didn't show; and "No earth connection" and "Marked double insulated but not built that
+    way", because the lamp is marked Class II and its sheathed flex runs to a plastic lampholder.
+    The flex running over bare metal with no bush, and with no cord anchorage, is still reported.
+  products:
+    - long-life-lamp-company-t1013
+  reports:
+    - 2026-12-07-xb5d
