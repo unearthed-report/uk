@@ -31,7 +31,7 @@ flowchart LR
   subgraph GH["GitHub: unearthed-report/uk"]
     repo[("main<br/>data/ with previews")]
     prs["Pull requests<br/>+ merge queue"]
-    actions["Actions<br/>ci · deploy · release · photos<br/>verify · slim<br/>remove-photo · infra"]
+    actions["Actions<br/>ci · deploy · release · photos<br/>verify · slim · fuzz<br/>remove-photo · infra"]
     pages["GitHub Pages<br/>static site"]
     releases[("Releases<br/>site + Worker, attested")]
     subapp{{"Submission App"}}
@@ -149,3 +149,4 @@ flowchart LR
 | Every push to `main`, and daily 05:17 UTC | build the site and the Worker once, attest them, publish a pre-release, start its deploy ([releases-and-environments.md](releases-and-environments.md)). The daily run keeps the published counters current | release.yml |
 | After each release | check the release's attestations, deploy the site and (if its code changed) the Worker, mark the release latest | deploy.yml |
 | Weekly | infra drift check | infra.yml |
+| Weekly (Sunday 03:23 UTC) | fuzz the photo metadata stripper with many more inputs than CI (tests/unit/jpeg.test.ts) | fuzz.yml |

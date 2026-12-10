@@ -81,5 +81,6 @@ Rotate it straight away. [credentials.md](credentials.md) says where each one li
 | Job | When it fails |
 |---|---|
 | **Daily listing checks** (the Worker, 05:40 UTC) | Open an issue labelled `listing-check` when they can't read listing pages. While yesterday's pull request is still open, a run does nothing. |
+| **Sunday fuzz run** (fuzz.yml) | The photo metadata stripper broke a property on some input. The run prints the smallest such input and a seed. Treat it as a possible security problem: fix it in a pull request whose description stays neutral until it merges, as SECURITY.md asks, and add the input as a plain test. |
 | **Monday infra drift check** | Read-only (the `infra-plan` environment). Fails if a setting was changed by hand. Change `infra/` to match, or run the workflow by hand to put it back (that run's apply waits for your approval). |
 | **Daily release** (05:17 UTC, release.yml) | A new release of `main`, then its deploy, to keep published counters current. A failure leaves yesterday's site up. |

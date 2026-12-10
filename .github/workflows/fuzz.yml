@@ -1,0 +1,35 @@
+# Fuzz: once a week, the property-based fuzz tests (fast-check) with many more inputs than CI tries
+# on every pull request. Today they cover worker/src/jpeg.ts, which strips metadata from uploaded
+# photos (tests/unit/jpeg.test.ts).
+#
+# A failure prints the smallest input that breaks a property, and its seed to replay it:
+#   FUZZ_RUNS=200000 npx vitest run tests/unit/jpeg.test.ts
+# GitHub emails whoever last changed the schedule below. It doesn't open an issue: a failure here
+# may be a way to get metadata past the stripper, which is reported privately (SECURITY.md).
+name: Fuzz
+
+on:
+  schedule:
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Fuzz the photo metadata stripper
+        env:
+          FUZZ_RUNS: '200000'
+        run: npx vitest run tests/unit/jpeg.test.ts
