@@ -329,7 +329,13 @@ each pass alone but break together never reach `main`.
 
 ## Development
 
-See the [README](README.md) for commands. Before opening a pull request that changes code:
+See the [README](README.md) for commands.
+
+**Tests come with the change.** New features and bug fixes come with tests: unit tests in
+[`tests/unit/`](tests/unit/), and end-to-end tests in [`tests/e2e/`](tests/e2e/) for what a reader
+sees. A pull request that changes behaviour without a test says why in its description.
+
+Before opening a pull request that changes code:
 
 ```sh
 npm run check && npm test && npm run validate && npm run build

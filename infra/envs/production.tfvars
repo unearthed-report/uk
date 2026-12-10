@@ -4,8 +4,9 @@
 state_bucket = "unearthed-tofu-state"
 state_key    = "production/infra.tfstate"
 
-github_owner = "unearthed-report"
-github_repo  = "uk"
+github_owner       = "unearthed-report"
+github_repo        = "uk"
+github_description = "Public, photo-backed reports of dangerous electrical products sold to UK buyers through online marketplaces."
 
 zone_name            = "unearthed.org.uk"
 photos_subdomain     = "photos"
