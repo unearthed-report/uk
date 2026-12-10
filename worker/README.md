@@ -369,16 +369,66 @@ The steps stay here as a record of what each setting is for. Change those settin
 
 ## Running it locally
 
-1. Create a second GitHub App for development, installed on a test repository, and an OAuth App
-   for sign-in with the callback `http://localhost:8787/auth/callback`.
-2. Copy `worker/.dev.vars.example` to `worker/.dev.vars` and fill it in. Set `GITHUB_REPO`,
-   `GITHUB_APP_ID`, and the OAuth App's ID as `GITHUB_CLIENT_ID`, in `wrangler.jsonc`'s `vars` (or pass `--var`).
-3. `npm run worker:dev -- --var GITHUB_CLIENT_ID:<id>` (serves on http://localhost:8787). It passes
-   `--local-upstream localhost:8787`: without it, `wrangler dev` gives requests the route's host
-   (api.unearthed.org.uk), so sign-in asks GitHub to come back there, and GitHub refuses the callback.
-   Sign-in, the lookup and the form work without the App; only sending a submission needs its key.
-4. In another terminal: `SUBMIT_API=http://localhost:8787 npm run dev`, and open
-   http://localhost:4321/guides/submit/online/
+Run the Worker and the site side by side in the dev container, to try sign-in and the online form
+before a change is deployed. VS Code forwards both ports to your browser.
+
+### What you need
+
+| | Needed for | Where it goes |
+|---|---|---|
+| A **development OAuth App** (GitHub → Settings → Developer settings → OAuth Apps), with the callback URL `http://localhost:8787/auth/callback` | signing in | its client ID on the command line (below), its client secret as `GITHUB_CLIENT_SECRET` in `worker/.dev.vars` |
+| `SESSION_SECRET`: any long random string (`openssl rand -base64 48`) | signing sessions; without it sign-in fails with "Imported HMAC key length (0)…" | `worker/.dev.vars` |
+| Optional: a **development GitHub App** with the [submission App's permissions](../docs/apps/submission-app.md#permissions-and-why), installed only on a test repository | sending a submission (it opens the pull request), and "your submissions" | its private key as `GITHUB_APP_PRIVATE_KEY` in `worker/.dev.vars`; its ID and the test repository on the command line |
+| Optional: eBay Browse API keys | reading eBay listings through eBay's API rather than the page | `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` in `worker/.dev.vars` |
+
+Never use the production Apps' keys locally, and never point a local Worker at
+`unearthed-report/uk`: a local submission opens a real pull request on whatever `GITHUB_REPO` names.
+Without the development App, sign-in, the listing lookup and the whole form work; only **Submit**
+fails.
+
+`worker/.dev.vars` is git-ignored. Create it from the example and fill it in:
+
+```sh
+cp worker/.dev.vars.example worker/.dev.vars
+```
+
+### Start it
+
+Terminal 1, the Worker, on http://localhost:8787:
+
+```sh
+npm run worker:dev -- --var GITHUB_CLIENT_ID:<OAuth App client ID>
+# with a development App as well:
+npm run worker:dev -- --var GITHUB_CLIENT_ID:<id> --var GITHUB_APP_ID:<app id> --var GITHUB_REPO:<you>/<test-repo>
+```
+
+Pass IDs with `--var` rather than editing `wrangler.jsonc`, so they can't be committed. The other
+defaults in `wrangler.jsonc`'s `vars` are already for local runs (`SUBMIT_PAGE` is
+http://localhost:4321/guides/submit/online/, `API_URL` is http://localhost:8787). KV, R2 and the
+queue are simulated locally and start empty. AI suggestions and email may not work locally; both
+are optional and fail quietly.
+
+Terminal 2, the site, pointed at the local Worker:
+
+```sh
+npm run stop    # if a dev server is already on port 4321
+SUBMIT_API=http://localhost:8787 npm run dev
+```
+
+Then open http://localhost:4321/guides/submit/online/, or a product page and its **Add your
+report** button. Without `SUBMIT_API` the site builds as if online submission were off: no online
+form, and the check's buttons go to GitHub's form instead.
+
+### If it goes wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| GitHub says "The redirect_uri is not associated with this application", and the address has `redirect_uri=http://api.unearthed.org.uk/…` | `wrangler dev` gives requests the route's host (`api.unearthed.org.uk`) unless told otherwise. `npm run worker:dev` passes `--local-upstream localhost:8787`; if you run `wrangler dev` yourself, pass it too. |
+| The same message with `redirect_uri=http://localhost:8787/auth/callback` | The OAuth App's callback URL isn't exactly `http://localhost:8787/auth/callback`, or the client ID is another app's. |
+| `GET /auth/login 502` with "Imported HMAC key length (0)" | `SESSION_SECRET` is empty: `worker/.dev.vars` is missing or not filled in. Restart the Worker after editing it. |
+| The Worker won't start: "Incorrect type for map entry '…': the provided value is not of type 'function or ExportedHandler'" | `src/index.ts` exports something that isn't a handler. The runtime treats every named export of the main module as one, so keep constants in other modules (as `src/schedule.ts` does). |
+| `listen EADDRINUSE` on 4321 or 8787 | Something is already running there: `npm run stop` for the site; stop the other `wrangler dev` with Ctrl+C. |
+| Submit fails, or "your submissions" shows an error | No development App (`GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_ID`, `GITHUB_REPO`). Expected without one. |
 
 ## The test shop
 
