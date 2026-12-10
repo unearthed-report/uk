@@ -28,6 +28,11 @@ variable "github_repo" {
   type        = string
 }
 
+variable "github_description" {
+  description = "The repository's one-line description (GitHub's About box)."
+  type        = string
+}
+
 variable "zone_name" {
   description = "The site's domain, a Cloudflare zone, served by GitHub Pages."
   type        = string

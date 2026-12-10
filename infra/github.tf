@@ -9,6 +9,7 @@ locals {
 
 resource "github_repository" "site" {
   name         = var.github_repo
+  description  = var.github_description
   visibility   = "public"
   homepage_url = "https://${var.zone_name}/"
 
