@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { storeFullPhoto } from './lib/slim-photos.ts';
 import { parseVerifyCommand, publishBlockers } from './lib/verify-command.ts';
-import { apiPath, getPull, gh, mainSha, prFiles, reviews, staleFiles } from './lib/verify-github.ts';
+import { apiPath, getPull, gh, mainSha, pathExists, prFiles, reviews, staleFiles } from './lib/verify-github.ts';
 import {
   APPROVED_OLDER,
   FORK_NOT_DATA,
@@ -30,7 +30,12 @@ import {
   showPath,
   type SlimPlan,
 } from './lib/verify-plan.ts';
-import { planSlim } from './lib/verify-slim.ts';
+import { moveForkReports, planSlim, replacementTitle } from './lib/verify-slim.ts';
+
+/** The day (UK time) of an ISO timestamp, as YYYY-MM-DD. */
+const ukDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(iso));
+/** Four random lower-case letters or digits, as report names end. */
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 
 const env = (k: string) => {
   const v = process.env[k];
@@ -102,6 +107,12 @@ async function prepare() {
   const read = (p: string) => gh<Uint8Array>(token, 'GET', `/repos/${repo}/contents/${apiPath(p)}?ref=${sha}`, undefined, 'application/vnd.github.raw');
   const planned = (await planSlim(files, read, cmd, { always: fork })) ?? none();
   if (planned.problems.length) refuse(PROBLEMS_MESSAGE(planned.problems));
+  const main = await mainSha(token, repo);
+  // A fork's new reports get the names `/verify` gives them, dated the day the pull request was opened.
+  const moves = fork
+    ? await moveForkReports(planned, files, { date: ukDate(pull.created_at), login: pull.user.login, suffix: randomId, taken: (dir) => pathExists(token, repo, main, dir) })
+    : [];
+  const title = fork ? await replacementTitle(planned, moves, pull.user.login, read) : undefined;
 
   {
     const problems = [...planned.contents]
@@ -114,7 +125,7 @@ async function prepare() {
       );
     }
   }
-  const stale = await staleFiles(token, repo, sha, await mainSha(token, repo), files);
+  const stale = await staleFiles(token, repo, sha, main, files);
   if (stale.length) refuse(STALE_MESSAGE(stale));
 
   fs.rmSync(dir, { recursive: true, force: true });
@@ -140,6 +151,8 @@ async function prepare() {
     level: cmd.level,
     ...(cmd.note && { note: cmd.note }),
     by: actor,
+    ...(moves.length && { moves }),
+    ...(title && { title }),
   };
   fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify(plan, null, 1));
   console.log(`Plan (${plan.mode}): ${photos.length} photo(s) to slim, ${additions.length} file(s), ${plan.deletions.length} deletion(s), at ${sha}.`);

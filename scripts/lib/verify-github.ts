@@ -24,6 +24,7 @@ export async function gh<T>(token: string, method: string, url: string, body?: u
 export interface Pull {
   number: number;
   state: string;
+  created_at: string;
   title: string;
   html_url: string;
   user: { login: string; id: number; type: string };
@@ -58,6 +59,17 @@ export const openPullsFrom = (token: string, repo: string, branch: string) =>
 
 /** The commit `main` points at now. */
 export const mainSha = async (token: string, repo: string) => (await gh<{ object: { sha: string } }>(token, 'GET', `/repos/${repo}/git/ref/heads/main`)).object.sha;
+
+/** Whether anything (a file or a folder) is at a path at a commit. */
+export async function pathExists(token: string, repo: string, ref: string, p: string): Promise<boolean> {
+  try {
+    await gh(token, 'GET', `/repos/${repo}/contents/${apiPath(p)}?ref=${ref}`);
+    return true;
+  } catch (e) {
+    if (/: 404 /.test(String(e))) return false;
+    throw e;
+  }
+}
 
 /** The blob SHA of a file at a commit, or null if it isn't there (or is a directory). */
 async function blobAt(token: string, repo: string, ref: string, p: string): Promise<string | null> {

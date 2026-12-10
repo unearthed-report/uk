@@ -222,6 +222,13 @@ So each pull request can be done without stopping to ask.
   character (the website can leave a U+200E in a typed name, and `report.md` plus one isn't a
   report); a photo a report lists that isn't there; a full-size photo that isn't a .jpg; a photo
   left in the commit with metadata.
+- **PR 7, a fork's report folders** (decided 2026-12-10, after #93): every folder whose report.md
+  a fork adds is renamed to `data/reports/<year>/<date>-<4 random letters or digits>`, free on
+  `main`; `date` is the day (UK time) the pull request was opened, not anything the contributor
+  typed. `submitted:` is set to it, and `submitted_by:` to `"@<author>"` unless it's `anonymous`.
+  References to the old name in the pull request's files (a product's `hero_photo`) follow. The
+  replacement's title is `Report <name>: <product> (from @<author>)`. Reports a fork changes that
+  are already on `main` keep their names.
 - **PR 7, the replacement:** its description carries the same marker. The commit credits the
   contributor as `Co-authored-by: <login> <<id>+<login>@users.noreply.github.com>`, the form web
   submissions use (worker/src/jobs.ts). The original is closed with a comment linking the

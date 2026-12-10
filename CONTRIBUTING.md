@@ -96,6 +96,13 @@ data/sellers/<marketplace>/<seller-id>.yaml        if the seller is new
 data/products/<slug>.yaml                          if the product is new
 ```
 
+**From a fork, without the scaffolder** (for example on GitHub's website): name the report's folder
+with today's date and any four lower-case letters or digits, such as
+`data/reports/2026/2026-12-10-abcd/`. You don't need to pick a unique one. When your pull request
+is accepted, `/verify` gives the folder its final name, sets `submitted:` to the day you opened the
+pull request and `submitted_by:` to your GitHub name (or leaves it `anonymous`), and photos are
+normalised for you.
+
 Then:
 
 1. Copy your photos into `photos/` and run `npm run images:normalise -- <that folder>`.

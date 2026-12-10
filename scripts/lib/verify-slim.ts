@@ -16,7 +16,8 @@ import sharp from 'sharp';
 import { normaliseImage } from './images.ts';
 import { setPhotoHash } from './photo-store.ts';
 import { isFullSize, photosToSlim, slimPhoto } from './slim-photos.ts';
-import { setVerification, type VerifyCommand } from './verify-command.ts';
+import { parse as parseYaml } from 'yaml';
+import { setFrontMatter, setVerification, type VerifyCommand } from './verify-command.ts';
 import type { PrFile } from './verify-plan.ts';
 
 const REPORT = /^data\/reports\/\d{4}\/[^/]+\/report\.md$/;
@@ -93,3 +94,110 @@ export async function planSlim(files: PrFile[], read: (path: string) => Promise<
   ];
   return { contents, deletions, photos, problems };
 }
+
+/** A report folder moved to the name `/verify` gave it. */
+export interface Move {
+  from: string;
+  to: string;
+}
+
+const front = (text: string) => {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  try {
+    return (m ? parseYaml(m[1]!) : null) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+};
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * A fork's new reports get the names `/verify` gives them, so contributors needn't pick a unique
+ * one: each folder whose report.md the pull request adds moves to `data/reports/<year>/<date>-<suffix>`,
+ * `date` being the day the pull request was opened. In each, `submitted:` becomes that date and
+ * `submitted_by:` the pull request's author (or stays `anonymous`), so nobody can backdate a report
+ * or credit it to someone else. References to the old name in the pull request's other files
+ * (a product's `hero_photo`) follow. Changes `planned` in place; returns the moves.
+ */
+export async function moveForkReports(
+  planned: Planned,
+  files: PrFile[],
+  o: { date: string; login: string; suffix: () => string; taken: (dir: string) => Promise<boolean> },
+): Promise<Move[]> {
+  const moves: Move[] = [];
+  const used = new Set<string>();
+  for (const f of files) {
+    if (f.status !== 'added' || !REPORT.test(f.filename)) continue;
+    const from = f.filename.slice(0, -'/report.md'.length);
+    let to = '';
+    for (let tries = 0; !to; tries++) {
+      if (tries === 20) throw new Error(`no free report name for ${from}`);
+      const dir = `data/reports/${o.date.slice(0, 4)}/${o.date}-${o.suffix()}`;
+      if (!used.has(dir) && !(await o.taken(dir))) to = dir;
+    }
+    used.add(to);
+    moves.push({ from, to });
+  }
+  if (!moves.length) return moves;
+
+  const moved = (p: string) => {
+    const m = moves.find((x) => p.startsWith(`${x.from}/`));
+    return m ? m.to + p.slice(m.from.length) : p;
+  };
+  const contents = new Map<string, Uint8Array>();
+  for (const [p, bytes] of planned.contents) contents.set(moved(p), bytes);
+  for (const [sha, photo] of planned.photos) planned.photos.set(sha, { ...photo, path: moved(photo.path) });
+
+  const text = (b: Uint8Array) => new TextDecoder().decode(b);
+  for (const { from, to } of moves) {
+    const path = `${to}/report.md`;
+    let report = text(contents.get(path)!);
+    const by = front(report)?.submitted_by;
+    const anonymous = by === undefined || by === null || String(by).trim().toLowerCase() === 'anonymous';
+    report = setFrontMatter(report, 'submitted', o.date, 'price_gbp');
+    report = setFrontMatter(report, 'submitted_by', anonymous ? 'anonymous' : JSON.stringify(`@${o.login}`), 'submitted');
+    contents.set(path, new TextEncoder().encode(report));
+    // The old name, wherever else the pull request uses it (photos aside).
+    const oldId = from.split('/').pop()!;
+    const re = new RegExp(`(?<![\\w-])${escapeRe(oldId)}(?![\\w-])`, 'g');
+    for (const [p, bytes] of contents) {
+      if (p.startsWith(`${to}/photos/`) || !/\.(ya?ml|md)$/.test(p)) continue;
+      const t = text(bytes);
+      if (re.test(t)) contents.set(p, new TextEncoder().encode(t.replace(re, to.split('/').pop()!)));
+      re.lastIndex = 0;
+    }
+  }
+  planned.contents.clear();
+  for (const [p, b] of contents) planned.contents.set(p, b);
+  return moves;
+}
+
+/**
+ * The replacement's title, as web submissions' are: the report's name and the product's (from its
+ * listing, in the pull request or the repository), and who it's from.
+ */
+export async function replacementTitle(planned: Planned, moves: Move[], login: string, read: (path: string) => Promise<Uint8Array>): Promise<string | undefined> {
+  if (!moves.length) return undefined;
+  const ids = moves.map((m) => m.to.split('/').pop()!);
+  const file = async (p: string) => planned.contents.get(p) ?? (await read(p).catch(() => undefined));
+  const yaml = async (p: string) => {
+    const b = await file(p);
+    try {
+      return b ? (parseYaml(new TextDecoder().decode(b)) as Record<string, unknown> | null) : null;
+    } catch {
+      return null;
+    }
+  };
+  const report = planned.contents.get(`${moves[0]!.to}/report.md`);
+  const listing = report ? front(new TextDecoder().decode(report))?.listing : undefined;
+  let name = typeof listing === 'string' ? listing : '';
+  if (typeof listing === 'string' && /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(listing)) {
+    const product = (await yaml(`data/listings/${listing}.yaml`))?.product;
+    const n = typeof product === 'string' && /^[a-z0-9-]+$/.test(product) ? (await yaml(`data/products/${product}.yaml`))?.name : undefined;
+    if (typeof n === 'string' && n.trim()) name = n.trim();
+  }
+  const what = ids.length === 1 ? `Report ${ids[0]}` : `Reports ${ids.join(', ')}`;
+  const clean = name.replace(/\s+/g, ' ').trim().slice(0, 120);
+  return `${what}${clean ? `: ${clean}` : ''} (from @${login})`;
+}
+

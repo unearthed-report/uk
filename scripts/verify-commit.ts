@@ -16,7 +16,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { apiPath, getPull, gh, mainSha, openPullsFrom, prFiles, staleFiles } from './lib/verify-github.ts';
+import { apiPath, getPull, gh, mainSha, openPullsFrom, pathExists, prFiles, staleFiles } from './lib/verify-github.ts';
 import {
   STALE_MESSAGE,
   VERIFIED_LABEL,
@@ -110,19 +110,24 @@ async function commit() {
     const branch = replacementBranch(pr);
     const open = await openPullsFrom(app, repo, branch);
     if (open.length) await stop(`There's already a replacement for this pull request, #${open[0]!.number}. Close it first if a new one should be made. Nothing was changed.`);
+    // The names given to new report folders must still be free on the main the commit is built on.
+    for (const m of plan.moves ?? []) {
+      if (await pathExists(app, repo, main, m.to)) await stop(`\`${m.to}\` was taken while this was being verified, so nothing was changed. Comment \`/verify\` again.`);
+    }
+    const title = (plan.title || pull.title).slice(0, 250);
     await setBranch(branch, main);
     let opened: { number: number; html_url: string } | undefined;
     try {
       const slimmed = plan.photos.length ? `, ${plan.photos.length} full photo(s) replaced by previews (stored in R2 by SHA-256)` : '';
-      await commitOn(branch, main, `${pull.title} (#${pr})`.slice(0, 250), `From #${pr} at ${plan.sha}, verified by ${plan.by}${slimmed}.${credit}`, additions, plan.deletions);
+      await commitOn(branch, main, `${title} (#${pr})`.slice(0, 250), `From #${pr} at ${plan.sha}, verified by ${plan.by}${slimmed}.${credit}`, additions, plan.deletions);
       // Last look before opening it: a push since means the reviewer hasn't seen what's on the fork now.
       if ((await getPull(app, repo, pr)).head.sha !== plan.sha) await stop(MOVED_FORK);
       // Opened by the App, so CI runs on it. Auto-merge is never turned on: a reviewer approves it.
       opened = await gh<{ number: number; html_url: string }>(app, 'POST', `/repos/${repo}/pulls`, {
-        title: pull.title,
+        title,
         head: branch,
         base: 'main',
-        body: replacementBody({ pr, contributor: pull.user.login, sha: plan.sha, by: plan.by, photos: plan.photos.length, level: plan.level }),
+        body: replacementBody({ pr, contributor: pull.user.login, sha: plan.sha, by: plan.by, photos: plan.photos.length, level: plan.level, ...(plan.moves && { moves: plan.moves }) }),
         maintainer_can_modify: false,
       });
     } finally {
