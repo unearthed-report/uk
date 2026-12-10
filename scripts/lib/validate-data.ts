@@ -53,6 +53,33 @@ function formatZodIssues(err: z.ZodError): string[] {
   });
 }
 
+/** Where every file the data is read from may be (COLLECTIONS' patterns), and report photos. */
+const RECORD_FILES = [
+  ...Object.values(COLLECTIONS).map((c) => new RegExp(`^${c.pattern.replace(/[.]/g, '\\.').replace(/\*/g, '[^/]+')}$`)),
+  /^reports\/[^/]+\/[^/]+\/photos\/[^/]+$/,
+];
+
+/**
+ * Files under the data folder that no record is read from: a misnamed report.md, a photo outside a
+ * report's photos/, a photos/ folder with no report beside it, a file in a typo'd folder. Without
+ * this the validator would skip them and pass. `.gitkeep` files, and a README.md at the top, are fine.
+ */
+export function strayFiles(dataDir: string): string[] {
+  const out: string[] = [];
+  for (const e of fs.readdirSync(dataDir, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile() || e.name === '.gitkeep') continue;
+    const rel = path.relative(dataDir, path.join(e.parentPath, e.name)).split(path.sep).join('/');
+    if (rel === 'README.md') continue; // notes on the folder itself
+    const photo = /^(reports\/[^/]+\/[^/]+)\/photos\/[^/]+$/.exec(rel);
+    const known = RECORD_FILES.some((re) => re.test(rel)) && (!photo || fs.existsSync(path.join(dataDir, photo[1]!, 'report.md')));
+    if (!known) out.push(rel);
+  }
+  return out.sort();
+}
+
+/** A file name with any hidden or unusual characters shown. */
+const showName = (p: string) => JSON.stringify(p).slice(1, -1).replace(/[^\x21-\x7e]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+
 function isPublishable(data: { draft?: boolean; verification?: string }): boolean {
   return !data.draft && data.verification !== 'pending';
 }
@@ -71,6 +98,14 @@ export async function validateData(dataDir: string, opts: { checkPhotos?: boolea
   // 1. Read files ------------------------------------------------------------------------------
   const { data: raw, issues: rawIssues } = loadRawData(dataDir);
   for (const i of rawIssues) add('error', i.file, i.message);
+  for (const rel of strayFiles(dataDir)) {
+    add(
+      'error',
+      displayPath(path.join(dataDir, rel)),
+      `${showName(rel)} isn't part of any record, so nothing reads or publishes it. Check its name and folder: a report is reports/<year>/<YYYY-MM-DD-xxxx>/report.md, ` +
+        'with its photos in photos/ beside it. (GitHub\'s website can leave an invisible character in a typed or pasted name: delete the file and add it again.)',
+    );
+  }
 
   // 2. Schemas --------------------------------------------------------------------------------
   const parsed = emptyParsed();
@@ -323,7 +358,7 @@ export async function validateData(dataDir: string, opts: { checkPhotos?: boolea
       if (!onDisk.includes(p.file)) add('error', f, `photos: file photos/${p.file} does not exist`);
     }
     for (const d of onDisk) {
-      if (!listed.has(d)) add('warning', f, `photos/${d} is not listed in the report's photos, so it won't be shown`);
+      if (!listed.has(d)) add('error', f, `photos/${d} is not listed in the report's photos: list it, or remove it (an unlisted photo isn't shown, or checked)`);
     }
 
     // Publish rules: only for reports that will appear on the site.
