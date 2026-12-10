@@ -59,8 +59,10 @@ jobs:
         # The checker as it is on the base branch (HEAD^1), never the pull request's own copy, which
         # a pull request could otherwise change to let itself through.
         # --no-renames: a moved file is listed at its old path as well as its new one.
+        # core.quotePath=false: a name with a non-ASCII character is listed as it is, not quoted (a
+        # quoted one would look like code, not data).
         run: |
-          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           git checkout HEAD^1 -- scripts/pr-scope.ts scripts/lib/pr-scope.ts
           node scripts/pr-scope.ts "$HEAD_REF" "$AUTHOR" < "$RUNNER_TEMP/changed.txt"
 

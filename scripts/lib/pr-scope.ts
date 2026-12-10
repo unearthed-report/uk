@@ -27,6 +27,16 @@ export function prScope(files: string[], headRef: string, author = '', botLogin 
   const kind = !files.length ? 'empty' : data.length && code.length ? 'mixed' : data.length ? 'data' : 'code';
   const list = (fs: string[]) => fs.slice(0, 8).map((f) => `\`${f}\``).join(', ') + (fs.length > 8 ? ` and ${fs.length - 8} more` : '');
   const problems: string[] = [];
+  // A space, a hidden or non-ASCII character (GitHub's website can leave a U+200E in a typed name),
+  // or a name git had to quote. Every file in the repository goes without.
+  const odd = files.filter((f) => /[^\x21-\x7e]/.test(f) || f.startsWith('"'));
+  if (odd.length) {
+    problems.push(
+      `${odd.map((f) => `\`${JSON.stringify(f).slice(1, -1).replace(/[^\x21-\x7e]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)}\``).join(', ')} ` +
+        `${odd.length === 1 ? 'has' : 'have'} a space or a hidden character in the name. Rename ${odd.length === 1 ? 'it' : 'them'}: delete and add again, typing the name rather than pasting it.`,
+    );
+    return { kind, data, code, problems };
+  }
   if (headRef.startsWith('submission/') && code.length) {
     problems.push(`Website submission branches may only change evidence data, but this one also changes ${list(code)}.`);
   } else if (botLogin && author === botLogin && code.length) {
