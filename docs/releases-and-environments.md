@@ -1,6 +1,6 @@
 # Design: releases and environments
 
-Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow): #107. PR 2 (deploying a release): #108. PR 3 (release tags, immutable releases) in review. It replaces two items of CLAUDE.md's "Next" list
+Status: being built (from 2026-12-10). Phase 1, PR 1 (the release workflow): #107. PR 2 (deploying a release): #108. PR 3 (release tags, immutable releases): #109. It replaces two items of CLAUDE.md's "Next" list
 ("Wrangler environments" and "Move Unearthed to its own Cloudflare account"): both become phases
 here. How things are today is in [architecture.md](architecture.md); as each phase merges, its
 part of the diagrams below moves there.
@@ -211,7 +211,7 @@ Cloudflare's cache, as today.
 |---|---|---|---|
 | 1 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a pre-release with `release.json` (the commit, data or code, each file's SHA-256, the addresses the site was built for) and notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml, scripts/release-info.ts, scripts/lib/release.ts | #107 |
 | 2 | **Deploy a release.** Release.yml starts deploy.yml with the new tag; by hand, any earlier tag is a rollback. It verifies each file's attestation (signed by release.yml on `main`, from the release's commit) and deploys it: the site to GitHub Pages, the Worker with `wrangler deploy --no-bundle`, both to 100%, then marks the release latest. No more building in deploy.yml. The Worker is deployed if its inputs differ from the live Worker's commit. The daily rebuild and photos.yml's run are new releases of `main` (kind `rebuild`; open question 2, first answer) | .github/workflows/deploy.yml, release.yml, photos.yml, scripts/release-info.ts | #108 |
-| 3 | **Release tags and immutable releases:** the two `v*` tag rulesets; immutable releases (set by the infra workflow, as the provider can't); the attestation bundle attached to each release. The `production` and `production-data` environments moved to PR 9, which first uses them | infra/, .github/workflows/infra.yml, release.yml | |
+| 3 | **Release tags and immutable releases:** the two `v*` tag rulesets; immutable releases (set by the infra workflow, as the provider can't); the attestation bundle attached to each release. The `production` and `production-data` environments moved to PR 9, which first uses them | infra/, .github/workflows/infra.yml, release.yml | #109 |
 
 Done when a deploy is a release, and deploying an earlier release puts it back.
 
