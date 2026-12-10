@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { PREVIEW, sha256Hex } from '../../scripts/lib/photo-store.ts';
-import { planSlim } from '../../scripts/lib/verify-slim.ts';
+import { moveForkReports, planSlim, replacementTitle } from '../../scripts/lib/verify-slim.ts';
 import {
   approvedCommit,
   checkPlan,
@@ -95,7 +95,7 @@ describe('planSlim', () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it('lists what stops it: a missing photo, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
+  it('lists what stops it: a missing photo, an unlisted one, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
     const png = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#777' } }).png().toBuffer();
     const files: Record<string, Uint8Array> = {
       [`${DIR}/report.md`]: new TextEncoder().encode(
@@ -111,14 +111,17 @@ describe('planSlim', () => {
       if (p === onMain) return new Uint8Array(await jpeg(400, 300));
       throw new Error('GET: 404 Not Found');
     };
+    list.push({ filename: `${DIR}/photos/green.png`, status: 'added' });
+    files[`${DIR}/photos/green.png`] = await jpeg(400, 300);
     const plan = (await planSlim(list, read, { level: 'reviewed' }, { always: true }))!;
     expect(plan.problems).toEqual([
       `\`${DIR}/report.md\` lists \`01-plug.jpg\`, but there's no \`${DIR}/photos/01-plug.jpg\``,
       `\`${DIR}/photos/02-big.png\` is a full-size photo but not a .jpg: replace it with a JPEG, and its name in report.md`,
+      `\`${DIR}/photos/green.png\` isn't one of the photos \`${DIR}/report.md\` lists: list it there, or remove it`,
       `\`${DIR}/photos/03-small.jpg\` has metadata (EXIF, XMP or IPTC, which can include where it was taken)`,
     ]);
     // Problems are reported even with nothing to slim, on a branch in this repository too.
-    expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(3);
+    expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(4);
   });
 
   it('still plans a fork’s replacement with nothing to slim, with the level set', async () => {
@@ -257,3 +260,87 @@ describe('file names', () => {
     expect(showPath(`${DIR}/report.md\u200e`)).toBe(`${DIR}/report.md\\u{200e}`);
   });
 });
+
+describe('a fork’s new report folders', () => {
+  const OLD = 'data/reports/2026/2026-12-10-abcd';
+  const enc = (t: string) => new TextEncoder().encode(t);
+  const dec = (b: Uint8Array) => new TextDecoder().decode(b);
+  const reportText = (by: string) => `---\nlisting: unearthed-test/ok-001\npurchased: 2026-12-01\nprice_gbp: 24.99\nsubmitted: 2025-01-01\nsubmitted_by: ${by}\nverification: pending\nphotos: []\nfindings: []\n---\n\nText.\n`;
+  async function fork(by = '"@someone-else"') {
+    const contents = new Map<string, Uint8Array>([
+      [`${OLD}/report.md`, enc(reportText(by))],
+      [`${OLD}/photos/01-plug.jpg`, new Uint8Array([1])],
+      ['data/products/new-lamp.yaml', enc('name: New lamp\nhero_photo: { report: 2026-12-10-abcd, file: 01-plug.jpg }\n')],
+      ['data/listings/unearthed-test/ok-001.yaml', enc('product: new-lamp\n')],
+    ]);
+    const files: PrFile[] = [...contents.keys()].map((filename) => ({ filename, status: 'added' }));
+    const planned = { contents, deletions: [], photos: new Map([['a'.repeat(64), { path: `${OLD}/photos/01-plug.jpg`, full: new Uint8Array([2]) }]]), problems: [] };
+    const names = ['xxxx', 'k3fz'];
+    const moves = await moveForkReports(planned, files, { date: '2026-12-11', login: 'buyer', suffix: () => names.shift()!, taken: async (d) => d.endsWith('-xxxx') });
+    return { planned, files, moves };
+  }
+
+  it('moves each to a free name dated the day the pull request opened, and fixes who and when', async () => {
+    const { planned, files, moves } = await fork();
+    const NEW = 'data/reports/2026/2026-12-11-k3fz';
+    expect(moves).toEqual([{ from: OLD, to: NEW }]);
+    expect([...planned.contents.keys()].sort()).toEqual(['data/listings/unearthed-test/ok-001.yaml', 'data/products/new-lamp.yaml', `${NEW}/photos/01-plug.jpg`, `${NEW}/report.md`]);
+    const report = dec(planned.contents.get(`${NEW}/report.md`)!);
+    expect(report).toContain('submitted: 2026-12-11\n');
+    expect(report).toContain('submitted_by: "@buyer"\n'); // not who the contributor typed
+    expect(dec(planned.contents.get('data/products/new-lamp.yaml')!)).toContain('report: 2026-12-11-k3fz,');
+    expect(planned.photos.get('a'.repeat(64))!.path).toBe(`${NEW}/photos/01-plug.jpg`);
+    // The commit job accepts it, mapping the new paths back to the pull request's.
+    const plan = {
+      additions: [...planned.contents.keys()].map((path, i) => ({ path, file: String(i) })),
+      deletions: [],
+      photos: [{ sha256: 'a'.repeat(64), path: `${NEW}/photos/01-plug.jpg`, file: `${'a'.repeat(64)}.jpg` }],
+      moves,
+    };
+    expect(checkPlan(plan, files)).toEqual([]);
+    // But not a move of a folder whose report the pull request doesn't add.
+    expect(checkPlan(plan, files.map((f) => (f.filename.endsWith('report.md') ? { ...f, status: 'modified' as const } : f)))).toContain(`${OLD} isn't a report folder the pull request adds`);
+  });
+
+  it('keeps anonymous reports anonymous, and leaves reports already in the repository where they are', async () => {
+    const { planned } = await fork('anonymous');
+    expect(dec(planned.contents.get('data/reports/2026/2026-12-11-k3fz/report.md')!)).toContain('submitted_by: anonymous\n');
+    const contents = new Map([[`${OLD}/report.md`, enc(reportText('anonymous'))]]);
+    const moves = await moveForkReports({ contents, deletions: [], photos: new Map(), problems: [] }, [{ filename: `${OLD}/report.md`, status: 'modified' }], {
+      date: '2026-12-11',
+      login: 'buyer',
+      suffix: () => 'zzzz',
+      taken: async () => false,
+    });
+    expect(moves).toEqual([]);
+    expect([...contents.keys()]).toEqual([`${OLD}/report.md`]);
+  });
+
+  it('only lets a replacement move folders, to a proper report name', () => {
+    const plan: SlimPlan = { pr: 5, sha: 'b'.repeat(40), headRef: 'x', mode: 'replace', headRepo: 'f/r', level: 'reviewed', by: 'r', additions: [], deletions: [], photos: [], moves: [{ from: OLD, to: 'data/reports/2026/2026-12-11-k3fz' }] };
+    expect(planProblems(plan, 5)).toEqual([]);
+    expect(planProblems({ ...plan, mode: 'branch' }, 5)).toEqual(['only a replacement moves report folders']);
+    expect(planProblems({ ...plan, moves: [{ from: OLD, to: 'data/reports/2025/2026-12-11-k3fz' }] }, 5)).toEqual(['bad report folder in the plan: data/reports/2025/2026-12-11-k3fz']);
+    expect(planProblems({ ...plan, moves: [{ from: '.github/x', to: 'data/reports/2026/2026-12-11-k3fz' }] }, 5)).toEqual(['bad folder to move in the plan: .github/x']);
+  });
+
+  it('titles the replacement with the report’s name, the product’s and the contributor’s', async () => {
+    const { planned, moves } = await fork();
+    const none = async () => {
+      throw new Error('404');
+    };
+    expect(await replacementTitle(planned, moves, 'buyer', none)).toBe('Report 2026-12-11-k3fz: New lamp (from @buyer)');
+    // The listing and product from the repository instead; or just the listing if they can't be read.
+    planned.contents.delete('data/products/new-lamp.yaml');
+    expect(await replacementTitle(planned, moves, 'buyer', async () => enc('name: Old lamp\n'))).toBe('Report 2026-12-11-k3fz: Old lamp (from @buyer)');
+    expect(await replacementTitle(planned, moves, 'buyer', none)).toBe('Report 2026-12-11-k3fz: unearthed-test/ok-001 (from @buyer)');
+    expect(await replacementTitle(planned, [], 'buyer', none)).toBeUndefined();
+  });
+
+  it('lists the moves in the replacement’s description', () => {
+    const body = replacementBody({ pr: 93, contributor: 'buyer', sha: 'a'.repeat(40), by: 'rev', photos: 0, level: 'reviewed', moves: [{ from: OLD, to: 'data/reports/2026/2026-12-11-k3fz' }] });
+    expect(body).toContain(`- \`${OLD}\` → \`data/reports/2026/2026-12-11-k3fz\``);
+    expect(body).not.toMatch(/`\n\n`|\+ *$/m);
+  });
+});
+

@@ -24,24 +24,26 @@ export function parseVerifyCommand(body: string): VerifyCommand | { error: strin
   return { level: word as Verification, ...(note && { note: note.slice(0, 500) }) };
 }
 
-/** Set `verification:` (and optionally `verification_note:`) in a report.md's front matter, keeping everything else. */
-export function setVerification(text: string, cmd: VerifyCommand): string {
+/** Set one key in a report.md's front matter (after `after`, if it has to be added), keeping everything else. */
+export function setFrontMatter(text: string, key: string, value: string, after?: string): string {
   const m = text.match(/^(---\r?\n)([\s\S]*?)(\r?\n---\r?\n?)([\s\S]*)$/);
   if (!m) throw new Error("report.md doesn't start with front matter");
   const lines = m[2]!.split(/\r?\n/);
-  const set = (key: string, value: string, after?: string) => {
-    const i = lines.findIndex((l) => l.startsWith(`${key}:`));
-    const row = `${key}: ${value}`;
-    if (i >= 0) lines[i] = row;
-    else {
-      const j = after ? lines.findIndex((l) => l.startsWith(`${after}:`)) : -1;
-      if (j >= 0) lines.splice(j + 1, 0, row);
-      else lines.push(row);
-    }
-  };
-  set('verification', cmd.level, 'submitted_by');
-  if (cmd.note) set('verification_note', JSON.stringify(cmd.note), 'verification');
+  const i = lines.findIndex((l) => l.startsWith(`${key}:`));
+  const row = `${key}: ${value}`;
+  if (i >= 0) lines[i] = row;
+  else {
+    const j = after ? lines.findIndex((l) => l.startsWith(`${after}:`)) : -1;
+    if (j >= 0) lines.splice(j + 1, 0, row);
+    else lines.push(row);
+  }
   return `${m[1]}${lines.join('\n')}${m[3]}${m[4]}`;
+}
+
+/** Set `verification:` (and optionally `verification_note:`) in a report.md's front matter, keeping everything else. */
+export function setVerification(text: string, cmd: VerifyCommand): string {
+  const out = setFrontMatter(text, 'verification', cmd.level, 'submitted_by');
+  return cmd.note ? setFrontMatter(out, 'verification_note', JSON.stringify(cmd.note), 'verification') : out;
 }
 
 const PLACEHOLDERS = [TODO_DESCRIPTION, TODO_ACCOUNT.split('\n')[0]!].map((t) => t.replace(/^TODO:\s*/, '').replace(/\.$/, ''));

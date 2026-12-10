@@ -33,10 +33,16 @@ export interface SlimPlan {
   note?: string;
   /** Who commented `/verify`. */
   by: string;
+  /** A fork's new report folders, moved to the names `/verify` gave them (additions use the new paths). */
+  moves?: { from: string; to: string }[];
+  /** The replacement's title, if it was worked out. */
+  title?: string;
 }
 
 const UNDER_DATA = /^data\/(?!(?:.*\/)?\.\.?(?:\/|$))[^\0\\]+$/;
 const SHA256 = /^[a-f0-9]{64}$/;
+/** A report folder named as `/verify` names them, in its year's folder. */
+const REPORT_DIR = /^data\/reports\/(\d{4})\/\1-\d{2}-\d{2}-[a-z0-9]{4,12}$/;
 
 export const isUnderData = (path: string) => UNDER_DATA.test(path);
 
@@ -78,6 +84,13 @@ export function planProblems(plan: SlimPlan, pr: number): string[] {
   if (plan.pr !== pr) out.push('the plan is for another pull request');
   if (!/^[0-9a-f]{40}$/.test(plan.sha)) out.push('the plan has no commit SHA');
   if (plan.mode !== 'branch' && plan.mode !== 'replace') out.push('the plan has no mode');
+  const moves = plan.moves ?? [];
+  if (moves.length && plan.mode !== 'replace') out.push('only a replacement moves report folders');
+  for (const m of moves) {
+    if (!REPORT_DIR.test(m.to)) out.push(`bad report folder in the plan: ${m.to}`);
+    if (!isUnderData(m.from) || !m.from.startsWith('data/reports/')) out.push(`bad folder to move in the plan: ${m.from}`);
+  }
+  if (new Set(moves.map((m) => m.to)).size !== moves.length) out.push('two report folders moved to one name');
   for (const a of plan.additions) if (!/^\d+$/.test(a.file)) out.push(`bad file name in the plan: ${a.file}`);
   for (const p of plan.photos) if (!SHA256.test(p.sha256) || p.file !== `${p.sha256}.jpg`) out.push(`bad photo in the plan: ${p.file}`);
   return out;
@@ -89,21 +102,32 @@ export function planProblems(plan: SlimPlan, pr: number): string[] {
  * adds or changes, a deletion for one it removes or renames away), nothing it changes is left out,
  * and every photo stored replaces one of its files. Returns the problems.
  */
-export function checkPlan(plan: Pick<SlimPlan, 'additions' | 'deletions' | 'photos'>, prFiles: PrFile[]): string[] {
+export function checkPlan(plan: Pick<SlimPlan, 'additions' | 'deletions' | 'photos' | 'moves'>, prFiles: PrFile[]): string[] {
   const out: string[] = [];
   const live = new Set(prFiles.filter((f) => f.status !== 'removed').map((f) => f.filename));
   const gone = new Set(touchedPaths(prFiles).filter((p) => !live.has(p)));
+  // A moved folder must be a new report's: its report.md one the pull request adds.
+  const moves = plan.moves ?? [];
+  for (const m of moves) {
+    if (!prFiles.some((f) => f.filename === `${m.from}/report.md` && f.status === 'added')) out.push(`${m.from} isn't a report folder the pull request adds`);
+  }
+  /** A path in the plan, as it is in the pull request. */
+  const original = (p: string) => {
+    const m = moves.find((x) => p.startsWith(`${x.to}/`));
+    return m ? m.from + p.slice(m.to.length) : p;
+  };
   for (const a of plan.additions) {
     if (!isUnderData(a.path)) out.push(`${a.path} is outside data/`);
-    else if (!live.has(a.path)) out.push(`${a.path} isn't a file the pull request adds or changes`);
+    else if (!live.has(original(a.path))) out.push(`${a.path} isn't a file the pull request adds or changes`);
   }
   for (const d of plan.deletions) {
     if (!isUnderData(d)) out.push(`${d} is outside data/`);
     else if (!gone.has(d)) out.push(`${d} isn't a file the pull request removes`);
   }
   const added = new Set(plan.additions.map((a) => a.path));
+  const addedInPr = new Set(plan.additions.map((a) => original(a.path)));
   for (const p of plan.photos) if (!added.has(p.path)) out.push(`the photo for ${p.path} isn't one of the pull request's files`);
-  for (const p of live) if (!added.has(p)) out.push(`${p} is missing from the plan`);
+  for (const p of live) if (!addedInPr.has(p)) out.push(`${p} is missing from the plan`);
   for (const p of gone) if (!plan.deletions.includes(p)) out.push(`${p} should be deleted`);
   return out;
 }
@@ -153,18 +177,20 @@ export const FORK_PENDING = '`/verify pending` does nothing on a fork: a replace
 
 export const FORK_NOT_DATA = '`/verify` only works on data pull requests (everything under `data/`). Nothing was changed.';
 
-/** The replacement pull request's description: who and what it replaces, and the verified commit (the marker). */
-export function replacementBody(o: { pr: number; contributor: string; sha: string; by: string; photos: number; level: string }): string {
+/** The replacement pull request's description: what it replaces, any folders moved, and the verified commit (the marker). */
+export function replacementBody(o: { pr: number; contributor: string; sha: string; by: string; photos: number; level: string; moves?: { from: string; to: string }[] }): string {
   const what = o.photos ? `with ${o.photos} full photo(s) replaced by previews (the full photos are in R2), and ` : 'with ';
+  const moved = o.moves?.length
+    ? `New report folders are named by \`/verify\`, with \`submitted:\` set to the day #${o.pr} was opened and \`submitted_by:\` to its author (or left anonymous):\n` +
+      o.moves.map((m) => `- \`${m.from}\` → \`${m.to}\``).join('\n') +
+      '\n\n'
+    : '';
   return (
     `Replaces #${o.pr} by @${o.contributor}, ${what}\`verification: ${o.level}\` set. Made by \`/verify\` for @${o.by} from ${o.sha.slice(0, 7)}, the commit they approved; ` +
-    `@${o.contributor} is credited as a co-author.
-
-` +
+    `@${o.contributor} is credited as a co-author.\n\n` +
+    moved +
     `Reviewers: check the diff is #${o.pr}'s, with previews in place of photos, and that it undoes nothing on \`main\`; then approve it and add it to the merge queue. ` +
-    `If it needs more than a small fix, close it, ask for #${o.pr} to be updated, reopen #${o.pr}, approve it and comment \`/verify\` there again.
-
-` +
+    `If it needs more than a small fix, close it, ask for #${o.pr} to be updated, reopen #${o.pr}, approve it and comment \`/verify\` there again.\n\n` +
     verifiedMarker(o.pr, o.sha, o.by)
   );
 }

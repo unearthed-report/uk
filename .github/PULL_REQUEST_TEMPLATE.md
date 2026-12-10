@@ -10,7 +10,7 @@
 - [ ] Every check was done with the product **unplugged**. Nothing was dismantled beyond the plug and user-accessible covers.
 - [ ] Every finding lists the photos that back it up.
 - [ ] Personal details (name, address, phone, email, full order numbers) are hidden in screenshots.
-- [ ] I ran `npm run images:normalise` on the photos, and `npm run validate` passes.
+- [ ] I ran `npm run images:normalise` on the photos, and `npm run validate` passes. (From a fork on GitHub's website you can't: `/verify` normalises the photos and names the report's folder when your pull request is accepted.)
 - [ ] What I wrote is true to the best of my knowledge, and follows the style guide in CONTRIBUTING.md: facts, not accusations.
 - [ ] Replies from sellers and marketplaces are quoted word for word.
 
