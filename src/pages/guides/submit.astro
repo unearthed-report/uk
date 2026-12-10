@@ -76,12 +76,14 @@ const formUrl = newIssueUrl('submit-evidence.yml');
   <pre><code>{`git clone ${SITE.repoUrl ?? '<repository URL>'}
 cd unearthed
 npm install
-npm run new:report          # asks for the listing URL and creates the files
-# copy your photos into the new photos/ folder, then:
-npm run images:normalise -- data/reports/<year>/<report>/photos
+# put your photos in inbox/ first; they're cleaned of location data as they're copied in
+npm run new:report          # asks for the listing URL and your photos, and creates the files
 npm run validate
 npm run dev                 # preview at http://localhost:4321`}</code></pre>
   <p>Then open a pull request. The template has a short checklist. CONTRIBUTING.md in the repository has the details.</p>
+  <p>
+    To change a report later, for example when the seller replies, run <code>npm run update:report</code>; to add photos, <code>npm run add:photos</code>.
+  </p>
 
   <h2>What happens next</h2>
   <ol>
