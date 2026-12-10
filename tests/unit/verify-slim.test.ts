@@ -5,6 +5,8 @@ import { planSlim } from '../../scripts/lib/verify-slim.ts';
 import {
   approvedCommit,
   checkPlan,
+  oddNames,
+  showPath,
   staleWith,
   isUnderData,
   outsideData,
@@ -19,6 +21,12 @@ import {
 
 const DIR = 'data/reports/2026/2026-12-01-abcd';
 const jpeg = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#777' } }).jpeg().toBuffer();
+/** A photo as a phone saves it: with EXIF, GPS included. */
+const phoneJpeg = (width: number, height: number) =>
+  sharp({ create: { width, height, channels: 3, background: '#777' } })
+    .jpeg()
+    .withExif({ IFD0: { Make: 'PhoneCo' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '51/1 30/1 0/1' } })
+    .toBuffer();
 const report = (photos: string) => `---
 listing: amazon-uk/B0TEST
 verification: pending
@@ -42,7 +50,10 @@ async function pr(extra: Record<string, Uint8Array> = {}) {
     ...extra,
   };
   const list: PrFile[] = Object.keys(files).map((filename) => ({ filename, status: 'added' }));
+  // 03-old.jpg is already in the repository, so readable at the commit but not in the pull request.
+  const old = new Uint8Array(await jpeg(480, 360));
   const read = async (p: string) => {
+    if (p === `${DIR}/photos/03-old.jpg`) return old;
     if (!files[p]) throw new Error(`read outside the pull request: ${p}`);
     return files[p]!;
   };
@@ -51,10 +62,12 @@ async function pr(extra: Record<string, Uint8Array> = {}) {
 
 describe('planSlim', () => {
   it('replaces each full photo the pull request adds with its preview, and records the hash and level', async () => {
-    const { list, read, full } = await pr();
+    const { list, read } = await pr();
     const plan = (await planSlim(list, read, { level: 'reviewed' }))!;
-    const sha = sha256Hex(full);
-    expect([...plan.photos.keys()]).toEqual([sha]);
+    expect(plan.problems).toEqual([]);
+    const sha = [...plan.photos.keys()][0]!;
+    // The hash is of what's stored: the normalised photo.
+    expect(sha256Hex(plan.photos.get(sha)!.full)).toBe(sha);
     expect(plan.photos.get(sha)!.path).toBe(`${DIR}/photos/01-plug.jpg`);
     expect((await sharp(plan.contents.get(`${DIR}/photos/01-plug.jpg`)!).metadata()).width).toBe(PREVIEW.maxEdge);
     const text = new TextDecoder().decode(plan.contents.get(`${DIR}/report.md`)!);
@@ -69,6 +82,43 @@ describe('planSlim', () => {
   it('is null when there is nothing to slim, so /verify only sets the level', async () => {
     const { list, read } = await pr();
     expect(await planSlim(list.filter((f) => !f.filename.endsWith('01-plug.jpg')), read, { level: 'reviewed' })).toBeNull();
+  });
+
+  it('stores the full photo normalised: upright, at most 2000px, JPEG, with no metadata', async () => {
+    const { list, read } = await pr({ [`${DIR}/photos/01-plug.jpg`]: await phoneJpeg(3000, 2000) });
+    const plan = (await planSlim(list, read, { level: 'reviewed' }))!;
+    const { full } = [...plan.photos.values()][0]!;
+    const meta = await sharp(full).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect(Math.max(meta.width!, meta.height!)).toBe(2000);
+    expect(meta.exif ?? meta.xmp ?? meta.iptc).toBeUndefined();
+    expect(plan.problems).toEqual([]);
+  });
+
+  it('lists what stops it: a missing photo, a full-size photo that isn’t a JPEG, metadata left in a small photo', async () => {
+    const png = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#777' } }).png().toBuffer();
+    const files: Record<string, Uint8Array> = {
+      [`${DIR}/report.md`]: new TextEncoder().encode(
+        report('  - file: 01-plug.jpg\n    caption: Missing.\n  - file: 02-big.png\n    caption: A PNG.\n  - file: 03-small.jpg\n    caption: Small, with EXIF.\n  - file: 04-main.jpg\n    caption: On main.\n'),
+      ),
+      [`${DIR}/photos/02-big.png`]: png,
+      [`${DIR}/photos/03-small.jpg`]: await phoneJpeg(400, 300),
+    };
+    const onMain = `${DIR}/photos/04-main.jpg`;
+    const list: PrFile[] = Object.keys(files).map((filename) => ({ filename, status: 'added' }));
+    const read = async (p: string) => {
+      if (files[p]) return files[p]!;
+      if (p === onMain) return new Uint8Array(await jpeg(400, 300));
+      throw new Error('GET: 404 Not Found');
+    };
+    const plan = (await planSlim(list, read, { level: 'reviewed' }, { always: true }))!;
+    expect(plan.problems).toEqual([
+      `\`${DIR}/report.md\` lists \`01-plug.jpg\`, but there's no \`${DIR}/photos/01-plug.jpg\``,
+      `\`${DIR}/photos/02-big.png\` is a full-size photo but not a .jpg: replace it with a JPEG, and its name in report.md`,
+      `\`${DIR}/photos/03-small.jpg\` has metadata (EXIF, XMP or IPTC, which can include where it was taken)`,
+    ]);
+    // Problems are reported even with nothing to slim, on a branch in this repository too.
+    expect((await planSlim(list, read, { level: 'reviewed' }))?.problems).toHaveLength(3);
   });
 
   it('still plans a fork’s replacement with nothing to slim, with the level set', async () => {
@@ -192,5 +242,18 @@ describe('a fork’s replacement', () => {
     expect(body).toContain("check the diff is #41's");
     expect(body.endsWith(verifiedMarker(41, A, 'rev'))).toBe(true);
     expect(replacementBody({ pr: 41, contributor: 'buyer', sha: A, by: 'rev', photos: 0, level: 'reviewed' })).toMatch(/^Replaces #41 by @buyer, with `verification: reviewed` set/);
+  });
+});
+
+describe('file names', () => {
+  it('refuses hidden and unusual characters, which every file in data/ goes without', () => {
+    const files: PrFile[] = [
+      { filename: `${DIR}/report.md\u200e`, status: 'added' },
+      { filename: `${DIR}/photos/my photo.jpg`, status: 'added' },
+      { filename: `${DIR}/photos/01-plug.jpg`, status: 'added' },
+      { filename: 'data/listings/amazon-uk/B0TEST.yaml', status: 'renamed', previous_filename: 'data/listings/amazon-uk/b0 test.yaml' },
+    ];
+    expect(oddNames(files)).toEqual([`${DIR}/report.md\u200e`, `${DIR}/photos/my photo.jpg`, 'data/listings/amazon-uk/b0 test.yaml']);
+    expect(showPath(`${DIR}/report.md\u200e`)).toBe(`${DIR}/report.md\\u{200e}`);
   });
 });
