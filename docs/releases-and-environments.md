@@ -59,11 +59,11 @@ flowchart LR
   subgraph GH["GitHub: unearthed-report/uk"]
     main[("main<br/>production data")]
     staging[("staging branch<br/>a copy of main's data<br/>+ test submissions · PR 8")]
-    release["Release workflow<br/>builds once, attests<br/>PRs 3, 4"]
+    release["Release workflow<br/>builds once, attests<br/>PRs 1, 2"]
     rels[("Releases<br/>v2026.12.10.1 …<br/>pre-release → release")]
-    deploy["Deploy workflow<br/>deploys a release, never builds<br/>gradual rollout · PRs 4, 9"]
+    deploy["Deploy workflow<br/>deploys a release, never builds<br/>gradual rollout · PRs 2, 9"]
     previews["Preview workflow<br/>branches here, never forks<br/>PR 10"]
-    pagesgone["GitHub Pages<br/>+ cache purge<br/>PR 2"]
+    pagesgone["GitHub Pages<br/>+ cache purge<br/>PR 5"]
   end
 
   subgraph NEW["Cloudflare: Unearthed's own account"]
@@ -72,7 +72,7 @@ flowchart LR
       apistg["API Worker<br/>own KV, R2, queues<br/>email and AI off"]
     end
     subgraph PRD["production · PR 11"]
-      siteprd["Site Worker<br/>unearthed.org.uk<br/>PRs 1, 2"]
+      siteprd["Site Worker<br/>unearthed.org.uk<br/>PRs 4, 5"]
       apiprd["API Worker<br/>api.unearthed.org.uk<br/>versions: 10% → 100%"]
     end
   end
@@ -197,26 +197,31 @@ the site working, and updates the docs it affects (architecture.md, credentials.
 worker/README.md). Each fills in its own row's **Done** column with its number, and the status line
 at the top.
 
-### Phase 1: the site on Cloudflare
+### Phase 1: releases, still on GitHub Pages
 
-No change in what readers see. GitHub Pages keeps serving until PR 2 switches the domain.
-
-| PR | What | Where | Done |
-|---|---|---|---|
-| 1 | **A site Worker serving `dist/`** with static assets: 404 page, trailing slashes as Pages does them, the security headers. Deployed by the deploy workflow alongside Pages, on a `workers.dev` address, so the two can be compared | site/wrangler.jsonc, .github/workflows/deploy.yml | |
-| 2 | **Switch the domain.** unearthed.org.uk as the site Worker's custom domain; remove the Pages A records, `github_repository_pages`, the `github-pages` and `cache-purge` environments and the purge job; "Full (strict)" TLS; Let's Encrypt out of the CAA list if nothing else needs it. Then the user deletes the cache token | infra/, .github/workflows/deploy.yml | |
-
-Done when unearthed.org.uk is served without GitHub Pages and the site looks the same.
-
-### Phase 2: releases, production only
+The site stays on GitHub Pages; only how it gets there changes. The deploy workflow downloads the
+release's built site and hands it to Pages (`upload-pages-artifact`, `deploy-pages`), then clears
+Cloudflare's cache, as today.
 
 | PR | What | Where | Done |
 |---|---|---|---|
-| 3 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a release with notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml | |
-| 4 | **Deploy a release.** The deploy workflow takes a release (the new one, or any earlier one by hand: rollback), verifies the attestation, deploys its files, still to 100%. No more building in deploy.yml. The daily rebuild and photos.yml's `site_only` run (see "Open questions") | .github/workflows/deploy.yml, photos.yml | |
-| 5 | **Tags and environments in infra:** the `v*` tag ruleset; `production` with maintainers as reviewers; `production-data` | infra/ | |
+| 1 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a release with notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml | |
+| 2 | **Deploy a release.** The deploy workflow takes a release (the new one, or any earlier one by hand: rollback), verifies the attestation, and deploys its files: the site to GitHub Pages, the Worker with `wrangler deploy --no-bundle`, both to 100%. No more building in deploy.yml; what needs deploying is worked out by comparing the release with what's live, as the `changes` job does now. The daily rebuild and photos.yml's `site_only` run (see "Open questions") | .github/workflows/deploy.yml, photos.yml | |
+| 3 | **Tags and environments in infra:** the `v*` tag ruleset; `production` with maintainers as reviewers; `production-data` | infra/ | |
 
 Done when a deploy is a release, and deploying an earlier release puts it back.
+
+### Phase 2: the site on Cloudflare
+
+No change in what readers see. GitHub Pages keeps serving until PR 5 switches the domain. Only the
+deploy step changes: the release workflow is as phase 1 left it.
+
+| PR | What | Where | Done |
+|---|---|---|---|
+| 4 | **A site Worker serving the release's site** with static assets: 404 page, trailing slashes as Pages does them, the security headers. Deployed from each release alongside Pages, on a `workers.dev` address, so the two can be compared | site/wrangler.jsonc, .github/workflows/deploy.yml | |
+| 5 | **Switch the domain.** unearthed.org.uk as the site Worker's custom domain; remove the Pages A records, `github_repository_pages`, the `github-pages` and `cache-purge` environments and the purge job; "Full (strict)" TLS; Let's Encrypt out of the CAA list if nothing else needs it. Then the user deletes the cache token | infra/, .github/workflows/deploy.yml | |
+
+Done when unearthed.org.uk is served without GitHub Pages and the site looks the same.
 
 ### Phase 3: staging, in the new Cloudflare account
 
@@ -279,11 +284,11 @@ only because the account is shared ("R2 can't be scoped below the account") go.
 Not verified while writing this; each could change a phase.
 
 - Workers static assets: the most files in one deployment on Workers Paid (the site has one file
-  per page and image size), and how 404s and trailing slashes compare with Pages (phase 1).
+  per page and image size), and how 404s and trailing slashes compare with Pages (phase 2).
 - Gradual deployments of a Worker with static assets: whether the assets split with the version,
   and whether a reader stays on one version between requests (phase 4).
 - Workers preview URLs: whether a named preview (one per branch) can be uploaded from CI and
   replaced on the next push, and how long they last (phase 5).
-- Whether the organisation can turn on immutable releases (phase 2).
+- Whether the organisation can turn on immutable releases (phase 1).
 - Moving a zone between Cloudflare accounts: what's kept (DNS, Email Routing, DMARC reports), and
   whether there's downtime (phase 6).
