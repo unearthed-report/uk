@@ -44,7 +44,7 @@ Submissions arrive as pull requests from `unearthed-report[bot]`, on a `submissi
    - `/verify corroborated <note>`: two or more independent buyers reported it. Maintainers don’t test products.
    - `/verify official <source>`: a recall, Trading Standards action, or removal citing safety.
 
-   The App commits the level to the pull request, and CI runs again.
+   A 👀 on your comment, within seconds, means the bot has picked it up; it reacts or replies again when it's done. No 👀 after a minute: check the *Verify command* run in Actions. The App commits the level to the pull request, and CI runs again.
 
    On a maintainer's pull request (a branch in this repository) that adds full-size photos, any level but `pending` also **slims** it: the full photos go to R2, and the branch becomes one new commit on top of `main` with previews in their place. The bot replies with links to the full photos and labels it `verified`. Approve that new commit: approvals of earlier ones don't count. If `main` has changed a file the pull request touches, it asks for the branch to be updated first. If anything is pushed after that, comment `/verify` again.
 
@@ -54,6 +54,8 @@ Submissions arrive as pull requests from `unearthed-report[bot]`, on a `submissi
 
    If a replacement needs more than a small fix, close it, ask the contributor to update their pull request, reopen theirs, approve it and comment `/verify` again. A maintainer can push a small fix to the `verified/<N>` branch; it needs approving like any other push. If a `verified` pull request closes without merging, its full photos are deleted from R2 a week later.
 8. **Approve** (Review changes → Approve), and turn on auto-merge. The merge queue merges it once every check passes. In the merge queue, *Validate data* refuses a report still `pending` and a photo with no `sha256` or bigger than a preview, so nothing merges without `/verify`: if the bot is down, the pull request waits.
+
+**A second pair of eyes (optional):** in Claude Code, `/review-report <PR number>` ([.claude/skills/review-report/](../.claude/skills/review-report/SKILL.md)) reads the report, looks at its photos, runs the checks and drafts questions for the submitter. It only advises: it never approves, comments or runs `/verify`, and it isn't a privacy check. You still look at every photo yourself.
 
 **Not sure?** Leave a comment and don't approve. A maintainer can decide. Never merge something you have doubts about: it's published, under our name, about a real business.
 

@@ -6,10 +6,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { confirm, select } from '@inquirer/prompts';
-import { parseDocument, isMap, isSeq, type YAMLMap, type YAMLSeq } from 'yaml';
+import { confirm } from '@inquirer/prompts';
+import { isMap, isSeq, type YAMLMap, type YAMLSeq } from 'yaml';
 import { loadRawData, resolveDataDir } from '../src/lib/fs-data.ts';
 import { askForPhotos, importPhotos } from './lib/photo-prompts.ts';
+import { pickReport, readReport, writeReport } from './lib/report-file.ts';
 import { validateData } from './lib/validate-data.ts';
 
 const dataDir = resolveDataDir();
@@ -17,38 +18,11 @@ const { data: raw } = loadRawData(dataDir);
 const hazardTitle = (id: string) => (raw.hazards.find((h) => h.id === id)?.data as { title?: string } | undefined)?.title ?? id;
 
 // 1. Which report ----------------------------------------------------------------------------------
-const reportDirs = raw.reports.map((r) => ({ id: r.id, dir: path.join(dataDir, 'reports', r.id.slice(0, 4), r.id) })).filter((r) => fs.existsSync(r.dir));
-let target = process.argv[2]?.trim();
-if (!target) {
-  if (!reportDirs.length) {
-    console.error('There are no reports yet. Start one with npm run new:report.');
-    process.exit(1);
-  }
-  target = await select({
-    message: 'Which report?',
-    choices: [...reportDirs]
-      .sort((a, b) => b.id.localeCompare(a.id))
-      .map((r) => {
-        const d = raw.reports.find((x) => x.id === r.id)!.data as { listing?: string; photos?: unknown[] };
-        return { name: `${r.id}  ${d.listing ?? ''}  (${d.photos?.length ?? 0} photo(s))`, value: r.id };
-      }),
-  });
-}
-const match = reportDirs.find((r) => r.id === target || path.resolve(target!) === r.dir || path.resolve(target!) === path.join(r.dir, 'report.md'));
-if (!match) {
-  console.error(`No report "${target}". Use a report ID like 2026-12-07-ab12, or run without arguments to choose.`);
-  process.exit(1);
-}
-const reportFile = path.join(match.dir, 'report.md');
+const match = await pickReport(raw, dataDir, process.argv[2]);
+const reportFile = match.file;
 
 // 2. Read report.md, keeping comments --------------------------------------------------------------
-const text = fs.readFileSync(reportFile, 'utf8');
-const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-if (!fm) {
-  console.error(`${reportFile} doesn't start with front matter between --- lines.`);
-  process.exit(1);
-}
-const doc = parseDocument(fm[1]!);
+const { doc, body } = readReport(reportFile);
 const photosNode = doc.get('photos') as YAMLSeq | undefined;
 // Problems found, and checks that found nothing wrong ("no problems found" reports have only these).
 const checkMaps = (['findings', 'passed'] as const).flatMap((key) => {
@@ -91,8 +65,7 @@ await importPhotos(picked, path.join(match.dir, 'photos'), (n) =>
   confirm({ message: `Delete the ${n} original(s) from inbox/? (They may contain your location.)`, default: true }),
 );
 // The "how to add photos by hand" help comment is no longer needed.
-const front = doc.toString({ lineWidth: 100, flowCollectionPadding: false }).replace(/^# Photos: copy them[\s\S]*?^# Then add the file names to each finding's photos: list\.\n/m, '');
-fs.writeFileSync(reportFile, `---\n${front}---\n${fm[2]!.startsWith('\n') ? '' : '\n'}${fm[2]}`);
+writeReport(reportFile, doc, body, (front) => front.replace(/^# Photos: copy them[\s\S]*?^# Then add the file names to each finding's photos: list\.\n/m, ''));
 console.log(`  ~ ${path.relative(process.cwd(), reportFile)}: ${picked.length} photo(s) added`);
 
 // 4. Check -----------------------------------------------------------------------------------------

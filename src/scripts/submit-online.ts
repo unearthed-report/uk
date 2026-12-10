@@ -456,6 +456,12 @@ export function startSubmitForm() {
     const best = photos.find((p) => kindOf(p) === 'product') ?? photos[0];
     if (best) heroInput(best).checked = true;
   }
+  // The count beside the button, so it's clear photos were added and more can be.
+  const photoCount = slot(form, 'photo-count');
+  function refreshPhotoCount() {
+    const n = photos.length;
+    photoCount.textContent = n === 0 ? 'No photos added yet.' : `${n} of ${MAX_PHOTOS} added. Add more with the button.`;
+  }
   /** Index of the main photo, when this submission creates the product. */
   const heroIndex = () => (isNewProduct() ? photos.findIndex((p) => heroInput(p).checked) : -1);
 
@@ -504,10 +510,12 @@ export function startSubmitForm() {
       el.remove();
       photos.splice(photos.findIndex((p) => p.id === id), 1);
       refreshHero();
+      refreshPhotoCount();
     });
     photoList.append(el);
     photos.push({ id, blob, preview, url, el });
     refreshHero();
+    refreshPhotoCount();
     showOutcome();
   }
 

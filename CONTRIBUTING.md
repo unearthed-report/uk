@@ -112,6 +112,12 @@ Then:
 4. Open a pull request. Leave `verification: pending`; a reviewer sets it with `/verify`, which
    also stores your full-size photos and puts previews in their place. Nothing merges before that.
 
+**Changing a report later**, for example when the seller or marketplace replies:
+`npm run update:report` (or `npm run update:report -- 2026-12-10-abcd`) walks you through adding
+someone you told or their reply, a problem or check, which photos show what, and the purchase
+details. `npm run add:photos` adds new photos. A change to a published report goes through review
+again, like any other pull request.
+
 Same product, different listing? If you bought the same design from a different listing,
 marketplace or brand, point your new listing's `product:` at the existing product. That is how
 one product collects listings from across marketplaces.

@@ -50,10 +50,14 @@ jobs:
           ACTOR: ${{ github.event.comment.user.login }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id }}
         run: |
           permission=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission 2>/dev/null || echo none)
           if [ "$permission" = admin ] || [ "$permission" = maintain ] || [ "$permission" = write ]; then
             echo "allowed=true" >> "$GITHUB_OUTPUT"
+            # 👀 on the comment straight away, so the commenter sees it's being handled (the
+            # outcome's +1 or confused comes later). A failed reaction mustn't stop /verify.
+            gh api "repos/$REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes >/dev/null || true
           else
             gh api "repos/$REPO/issues/$PR/comments" -f body="Only maintainers can use \`/verify\`." >/dev/null
           fi

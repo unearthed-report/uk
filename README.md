@@ -31,6 +31,7 @@ npm run dev        # http://localhost:4321 — shows drafts and unreviewed repor
 | Command | What it does |
 |---|---|
 | `npm run new:report` | Paste a listing URL; it reads the listing page, takes your photos from `inbox/` (cleaning them), and writes a report that passes validation |
+| `npm run update:report [-- <report-id>]` | Change an existing report: add someone you told or their reply, add or reword a problem or check, link photos, fix the order date, price, markings, video or credit. Keeps comments; writes only when you save |
 | `npm run add:photos [-- <report-id>]` | Add photos from `inbox/` to an existing report: caption them, link them to its problems, clean and copy them in |
 | `npm run photos:fetch` | Download full-size photos (kept in Cloudflare R2 by SHA-256; git has 512px previews, 640px before 2026-12-09) into `.photos/`. Runs before `validate`; the build downloads no photos |
 | `npm run photos:sync [-- --dry-run]` | Move full-size photos in git to R2 and leave previews (CI does this after merge) |

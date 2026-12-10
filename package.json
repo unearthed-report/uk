@@ -17,6 +17,7 @@
     "lint:workflows": "s=0; actionlint || s=1; zizmor --offline .github/workflows || s=1; exit $s",
     "validate": "tsx scripts/validate.ts",
     "new:report": "tsx scripts/new-report.ts",
+    "update:report": "tsx scripts/update-report.ts",
     "add:photos": "tsx scripts/add-photos.ts",
     "images:normalise": "tsx scripts/normalise-images.ts",
     "photos:fetch": "tsx scripts/fetch-photos.ts",

@@ -13,6 +13,7 @@ import { loadRawData, resolveDataDir } from '../src/lib/fs-data.ts';
 import { ACTION_OUTCOMES, ACTION_TARGETS, CATEGORIES, MARKINGS, MIN_PASSED_CHECKS, hazardSchema, listingSchema, marketplaceSchema, productSchema, sellerSchema } from '../src/lib/schema.ts';
 import { isValidListingId, normaliseListingId, parseListingUrl, type MarketplaceRules } from '../src/lib/marketplaces.ts';
 import { todayIso } from '../src/lib/metrics.ts';
+import { youTubeId } from '../src/lib/youtube.ts';
 import { productSlug, randomSuffix, scaffold, slugify, type ScaffoldAction, type ScaffoldInput, type ScaffoldPhoto } from './lib/scaffold.ts';
 import { guessCategory, guessModelCodes, shortTitle, type ListingDetails, type SellerDetails } from './lib/listing-page.ts';
 import { credentialsFromEnv, lookUpListing } from './lib/marketplaces/index.ts';
@@ -270,6 +271,27 @@ const picked = await askForPhotos(checks.map((f) => ({ hazard: f.hazard, title: 
 const photos: ScaffoldPhoto[] = picked.map(({ file, caption, kind }) => ({ file, caption, kind }));
 for (const p of picked) for (const f of checks) if (p.shows.includes(f.hazard)) f.photos!.push(p.file);
 
+// A new product's main photo: shown at the top of its page and in lists. Same default as the site.
+const newProduct = answers.product?.create;
+if (newProduct && picked.length > 1) {
+  newProduct.heroPhoto = await select({
+    message: "This is a new product. Which photo should be its main one? (ideally the whole product, clearly lit)",
+    choices: picked.map((p) => ({ name: `${p.file}  ${p.caption}`, value: p.file })),
+    default: (picked.find((p) => p.kind === 'product') ?? picked[0])!.file,
+  });
+}
+
+// A YouTube video (optional): linked from the report, not hosted here.
+let video: ScaffoldInput['report']['video'];
+if (await confirm({ message: 'Did you film a test or the product and put it on YouTube (it can be unlisted)?', default: false })) {
+  const url = await input({
+    message: 'YouTube link:',
+    validate: (v) => youTubeId(v.trim()) !== undefined || 'Paste a link to one YouTube video, e.g. https://youtu.be/…',
+  });
+  const caption = await input({ message: 'What does the video show?', required: true });
+  video = { url: url.trim(), caption: caption.trim() };
+}
+
 // 4. Who you told ---------------------------------------------------------------------------------
 const actions: ScaffoldAction[] = [];
 const defaultOrg: Partial<Record<(typeof ACTION_TARGETS)[number], string>> = {
@@ -298,6 +320,7 @@ answers.report = {
   findings,
   passed,
   photos,
+  ...(video && { video }),
   actions,
   account,
   submittedBy,
