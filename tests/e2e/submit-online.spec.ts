@@ -322,6 +322,52 @@ test('suggests a product already on Unearthed and adds the new listing to it', a
   expect(json.listing).toMatchObject({ title: 'Lumexample X100 Adjustable Black Metal Desk Lamp', soldBy: 'marketplace' });
 });
 
+test('"Bought this?" on a product page adds the new listing to that product, through sign-in', async ({ page }) => {
+  let sent = '';
+  // A title that matches nothing: the product comes from the link, not from suggestions.
+  await stubApi(page, (b) => (sent = b.toString('latin1')), { details: { title: 'Oil Filled Radiator Heater 2kW', soldBy: 'marketplace', fulfilledBy: 'seller' } });
+  await page.goto('products/example-metal-desk-lamp/');
+  await page.getByRole('link', { name: 'Add your report' }).click();
+  await expect(page).toHaveURL(/\/guides\/submit\/online\/$/);
+  const pinned = page.getByRole('status').filter({ hasText: 'Your report will be added to' });
+  await expect(pinned.getByRole('link', { name: 'Black metal desk lamp sold as "X100"' })).toBeVisible();
+
+  // Back from GitHub sign-in (a new page load): still pinned.
+  await page.goto('guides/submit/online/?back#session=good-token');
+  await expect(pinned).toBeVisible();
+  await page.getByLabel('Listing link').fill('https://www.amazon.co.uk/dp/B0WEBLAMP1');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.getByLabel('Listing title, exactly as shown')).toHaveValue('Oil Filled Radiator Heater 2kW');
+  await expect(page.getByLabel('Short, neutral product name')).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Is it one of these products already on Unearthed?' })).toBeHidden();
+
+  await page.getByRole('radio', { name: /I found a problem/ }).check();
+  await page.getByRole('checkbox', { name: /No earth connection/i }).check();
+  await page.getByLabel('What you saw or measured: No earth connection', { exact: true }).fill('No earth wire inside.');
+  await page.getByLabel('Add photos').setInputFiles(PHOTO);
+  await page.getByLabel('What does it show?').fill('Inside the base.');
+  await page.getByLabel('What you bought, what you found, and what happened next').fill('Same lamp, another listing.');
+  await page.getByRole('checkbox', { name: /I understand this becomes a public pull request/ }).check();
+  await page.getByRole('button', { name: 'Submit evidence' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await expect(pinned).toBeHidden();
+
+  const json = JSON.parse(sent.match(/name="data"\r\n\r\n(.*?)\r\n--/s)![1]!);
+  expect(json.existingProduct).toBe('example-metal-desk-lamp');
+  expect(json.product).toBeUndefined();
+  expect(json.listing).toMatchObject({ title: 'Oil Filled Radiator Heater 2kW', soldBy: 'marketplace' });
+});
+
+test('"It’s a different product" drops the product from the link and asks for its details', async ({ page }) => {
+  await stubApi(page, () => {}, { details: { title: 'Oil Filled Radiator Heater 2kW', soldBy: 'marketplace', fulfilledBy: 'seller' } });
+  await page.goto('guides/submit/online/#product=example-metal-desk-lamp&session=good-token');
+  await page.getByRole('button', { name: 'It’s a different product' }).click();
+  await expect(page.getByText('Your report will be added to')).toBeHidden();
+  await page.getByLabel('Listing link').fill('https://www.amazon.co.uk/dp/B0WEBLAMP1');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.getByLabel('Short, neutral product name')).toBeVisible();
+});
+
 test('a new product: the submitter chooses its main photo', async ({ page }) => {
   let sent = '';
   await stubApi(page, (b) => (sent = b.toString('latin1')));

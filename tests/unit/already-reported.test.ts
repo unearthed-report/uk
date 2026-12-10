@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { workerData } from '../../scripts/lib/worker-data.ts';
-import { checkListingLink, listingAnchor, submitLinkFor, type ListingIndex } from '../../src/lib/already-reported.ts';
+import { checkListingLink, githubFormLink, listingAnchor, submitLinkFor, type ListingIndex } from '../../src/lib/already-reported.ts';
 
 const index: ListingIndex = {
   marketplaces: workerData(path.resolve('tests/fixtures/valid')).marketplaces,
@@ -31,6 +31,15 @@ describe('is a listing already on Unearthed?', () => {
     const r = checkListingLink('https://www.amazon.co.uk/Lamp/dp/B0TEST0002/ref=sr_1_1?tag=someone-21&order=203-1234567', index);
     expect(r).toMatchObject({ kind: 'new', canonicalUrl: 'https://www.amazon.co.uk/dp/B0TEST0002' });
     expect(submitLinkFor('/guides/submit/online/', 'https://www.amazon.co.uk/dp/B0TEST0002')).toBe('/guides/submit/online/#url=https%3A%2F%2Fwww.amazon.co.uk%2Fdp%2FB0TEST0002');
+    expect(submitLinkFor('/guides/submit/online/', 'https://www.amazon.co.uk/dp/B0TEST0002', 'problems', 'some-lamp')).toBe(
+      '/guides/submit/online/#url=https%3A%2F%2Fwww.amazon.co.uk%2Fdp%2FB0TEST0002&route=problems&product=some-lamp',
+    );
+  });
+
+  it('fills in the listing link on GitHub’s evidence form', () => {
+    expect(githubFormLink('https://github.com/o/r/issues/new?template=submit-evidence.yml', 'https://www.ebay.co.uk/itm/123456789')).toBe(
+      'https://github.com/o/r/issues/new?template=submit-evidence.yml&listing_url=https%3A%2F%2Fwww.ebay.co.uk%2Fitm%2F123456789',
+    );
   });
 
   it('explains links it can’t use', () => {

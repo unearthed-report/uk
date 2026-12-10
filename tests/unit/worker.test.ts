@@ -1119,7 +1119,7 @@ describe('worker HTTP handler', () => {
   });
 
   it('doesn’t count the daily listing check as run while it waits for the last one’s pull request', async () => {
-    const { LISTING_CHECKS_CRON } = await import('../../worker/src/index.ts');
+    const { LISTING_CHECKS_CRON } = await import('../../worker/src/schedule.ts');
     const h = await harness();
     const before = { cron: '2026-12-01T05:17:00.000Z', listingChecks: '2026-12-01T05:40:00.000Z', watchDigest: '2026-12-01T17:10:00.000Z' };
     await h.env.TRACKING.put('health', JSON.stringify(before));

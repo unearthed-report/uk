@@ -85,10 +85,16 @@ export function checkListingLink(input: string, index: ListingIndex): CheckResul
   return entry ? { kind: 'recorded', entry, ...id } : { kind: 'new', ...id };
 }
 
+/**
+ * The online form with the listing's clean link handed over in the fragment (never sent to a server),
+ * and, if given, the route (problems or none) and the product it's another listing of.
+ */
+export const submitLinkFor = (submitPage: string, canonicalUrl: string, route?: 'problems' | 'none', product?: string) =>
+  `${submitPage}#${new URLSearchParams({ url: canonicalUrl, ...(route && { route }), ...(product && { product }) })}`;
+
+/** GitHub's evidence form (an issue form) with the listing link filled in: GitHub fills fields from the query. */
+export const githubFormLink = (formUrl: string, canonicalUrl: string) => `${formUrl}&${new URLSearchParams({ listing_url: canonicalUrl })}`;
+
 /** The anchor of a listing's card on its product page. */
-/** The online form, with the listing's clean link handed over in the fragment (never sent to a server). */
-/** The submission page with the listing link (and, for the online form, the route: problems or none) filled in. */
-export const submitLinkFor = (submitPage: string, canonicalUrl: string, route?: 'problems' | 'none') =>
-  `${submitPage}#${new URLSearchParams({ url: canonicalUrl, ...(route && { route }) })}`;
 
 export const listingAnchor = (marketplaceId: string, listingId: string) => `listing-${marketplaceId}-${listingId}`;
