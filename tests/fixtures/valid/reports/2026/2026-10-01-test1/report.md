@@ -6,6 +6,7 @@ markings: [CE]
 submitted: 2026-10-01
 submitted_by: anonymous
 verification: reviewed
+video: { url: 'https://youtu.be/Ab3_dE-fGh1?si=tracking', caption: The continuity test on the earth pin. }
 photos:
   - { file: 01-as-delivered.jpg, caption: The lamp as delivered., kind: product }
   - { file: 02-rating-label.jpg, caption: 'Rating label: 220-240V, 40W max, CE mark, no Class II symbol.', kind: label }

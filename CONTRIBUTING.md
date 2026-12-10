@@ -148,6 +148,7 @@ submitted_by: anonymous
 verification: pending                # maintainers: reviewed | corroborated | official
 photos:
   - { file: 03-plug-opened.jpg, caption: The plug opened. Nothing is connected to the earth terminal., kind: plug }
+video: { url: 'https://youtu.be/…', caption: The continuity test on the earth pin. }   # optional; one YouTube video
 findings:
   - hazard: no-earth-connection      # a code from data/hazards.yaml
     description: The plug's earth terminal has no wire attached.
@@ -180,6 +181,13 @@ can't be in both. See the [methodology](https://unearthed.org.uk/about/methodolo
 
 **Product** `data/products/<slug>.yaml`: `name`, `category`, `summary`, `identifiers`
 (`model_codes`, `brands`, `eans`), optional `hero_photo`, and `merged_into` for duplicates.
+Optional `hero_video: <report ID>` shows that report's video, ready to play, under the main photo.
+
+A report's `video` is a link to one YouTube video (a `youtube.com/watch`, `youtu.be`, or
+`/shorts/` link), shown on the report as a link to YouTube. Only the video's ID is kept, so any
+tracking or start time in the link is dropped. Nothing loads from YouTube until a reader plays
+or opens it; the product page's player is YouTube's privacy-enhanced one (youtube-nocookie.com).
+Check what the video shows as you would a photo: it's published under our name.
 
 **Seller** `data/sellers/<marketplace>/<seller-id>.yaml`: `name`, `marketplace_seller_id`,
 `business_name`, `business_address` (as shown on the marketplace profile), `same_as` links to

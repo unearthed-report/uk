@@ -301,6 +301,15 @@ export async function validateData(dataDir: string, opts: ValidateOptions = {}):
         add('error', f, `hero_photo: report ${r.id} has no photo "${p.data.hero_photo.file}"`);
       }
     }
+    if (p.data.hero_video) {
+      const r = parsed.reports.find((x) => x.id === p.data.hero_video);
+      const listing = r && parsed.listings.find((l) => l.id === r.data.listing);
+      if (!r) add('error', f, `hero_video: no report ${p.data.hero_video}`);
+      else if (!r.data.video) add('error', f, `hero_video: report ${r.id} has no video`);
+      else if (listing && canonicalProductId(listing.data.product, productEntries) !== canonicalProductId(p.id, productEntries)) {
+        add('error', f, `hero_video: report ${r.id} is about another product (${listing.data.product})`);
+      }
+    }
   }
 
   // Likely duplicates: two products (not merged) with the same EAN or model code.

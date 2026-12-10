@@ -9,6 +9,7 @@
  * optional where you can.
  */
 import { z } from 'zod';
+import { youTubeId } from './youtube.ts';
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const REPORT_ID_RE = /^(\d{4})-\d{2}-\d{2}-[a-z0-9]{4,12}$/;
@@ -188,6 +189,8 @@ export const productSchema = z.strictObject({
     .default({ model_codes: [], brands: [], eans: [] }),
   /** The photo to show on cards and at the top of the page. Defaults to the first report photo. */
   hero_photo: z.strictObject({ report: z.string().regex(REPORT_ID_RE), file: photoFile }).optional(),
+  /** A report (of this product) whose `video` is shown, ready to play, at the top of the page. */
+  hero_video: z.string().regex(REPORT_ID_RE, 'must be a report ID, e.g. 2026-12-10-abcd').optional(),
   /** Set when this product turns out to be a duplicate. Its page becomes a redirect. */
   merged_into: slug.optional(),
   draft: z.boolean().default(false),
@@ -202,6 +205,13 @@ export const photoSchema = z.strictObject({
   kind: z.enum(PHOTO_KINDS).default('other'),
   /** SHA-256 of the full-size photo, stored outside git (Cloudflare R2) under that name. */
   sha256: z.string().regex(/^[a-f0-9]{64}$/, 'must be a 64-character lower-case SHA-256 hex digest').optional(),
+});
+
+/** A YouTube video of the product, e.g. a test being carried out. Linked from the report, not hosted here. */
+export const videoSchema = z.strictObject({
+  url: webUrl.refine((u) => youTubeId(u) !== undefined, 'must be a link to one YouTube video, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…'),
+  /** What the video shows. */
+  caption: text,
 });
 
 export const findingSchema = z.strictObject({
@@ -256,6 +266,7 @@ export const reportSchema = z.strictObject({
   verification: z.enum(VERIFICATION_LEVELS).default('pending'),
   verification_note: text.optional(),
   photos: z.array(photoSchema).default([]),
+  video: videoSchema.optional(),
   /** Problems found. A report with none is a "checked: no problems found" report. */
   findings: z.array(findingSchema).default([]),
   /** Checks that found nothing wrong. Never "safe": only what was looked at, on that date. */

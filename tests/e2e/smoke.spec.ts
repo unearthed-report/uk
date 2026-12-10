@@ -53,6 +53,29 @@ test('product page shows the evidence and the on-sale counter', async ({ page })
   expect(errors).toEqual([]);
 });
 
+test('a product’s video loads nothing from YouTube until it is played; a report links its video', async ({ page }) => {
+  const errors = trackErrors(page);
+  const youTube: string[] = [];
+  await page.route(/youtube(-nocookie)?\.com|youtu\.be|ytimg\.com/, (route) => {
+    youTube.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' });
+  });
+  await page.goto('products/example-metal-desk-lamp/');
+  const play = page.getByRole('link', { name: /^Play the video\s*: The continuity test on the earth pin\. Plays from YouTube$/ });
+  await expect(play).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Video: The continuity test on the earth pin\./ })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=Ab3_dE-fGh1');
+  expect(youTube).toEqual([]);
+
+  await play.click();
+  const frame = page.locator('[data-video-player] iframe');
+  await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/Ab3_dE-fGh1\?/);
+  await expect(frame).toHaveAttribute('title', 'The continuity test on the earth pin.');
+  await expect.poll(() => youTube.length).toBeGreaterThan(0);
+  expect(youTube.every((u) => u.startsWith('https://www.youtube-nocookie.com/'))).toBe(true);
+  expect(page.url()).toMatch(/products\/example-metal-desk-lamp\/$/);
+  expect(errors).toEqual([]);
+});
+
 test('a product with several reports and listings groups them', async ({ page }) => {
   await page.goto('products/example-metal-desk-lamp/');
   await expect(page.getByText('3 reports from 3 buyers, 7 photos')).toBeVisible();
