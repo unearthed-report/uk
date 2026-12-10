@@ -1,8 +1,10 @@
 /**
- * npm run validate [-- --data <dir>] [--strict] [--offline]
+ * npm run validate [-- --data <dir>] [--strict] [--offline] [--verified]
  *
  * Checks every data file: schema, IDs, references, photo privacy and size, and publishing rules.
  * Exits 1 on any error (or any warning with --strict).
+ * --verified: also what may merge (CI's merge queue and `main`): every photo has a sha256 and is
+ * preview-sized, and no report is pending. `/verify` does both.
  */
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,6 +18,7 @@ const { values } = parseArgs({
     strict: { type: 'boolean', default: false },
     'no-photos': { type: 'boolean', default: false },
     offline: { type: 'boolean', default: false },
+    verified: { type: 'boolean', default: false },
   },
 });
 
@@ -29,7 +32,7 @@ const LABEL: Record<Issue['level'], string> = {
 };
 
 if (!values['no-photos'] && !values.offline) await fetchAllPhotos(dataDir, true);
-const result = await validateData(dataDir, { checkPhotos: !values['no-photos'] });
+const result = await validateData(dataDir, { checkPhotos: !values['no-photos'], verified: values.verified });
 
 let lastFile = '';
 for (const i of result.issues) {

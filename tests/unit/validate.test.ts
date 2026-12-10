@@ -86,6 +86,37 @@ describe('validator', () => {
     }
   });
 
+  it('with verified (the merge queue): every photo needs a sha256 and must be preview-sized, and no report may be pending', async () => {
+    const dir = fixtureWithOverlay();
+    try {
+      // Off, as on a pull request: the fixture's full-size, unhashed photos pass.
+      expect((await validateData(dir, { checkPhotos: false })).errorCount).toBe(0);
+
+      const rdir = path.join(dir, 'reports/2026/2026-09-08-test3');
+      const md = path.join(rdir, 'report.md');
+      // A typed hash next to a full-size photo (1600px) isn't enough.
+      const sha = 'a'.repeat(64);
+      fs.writeFileSync(
+        md,
+        fs.readFileSync(md, 'utf8').replace('kind: product }', `kind: product, sha256: ${sha} }`).replace('verification: official', 'verification: pending'),
+      );
+      const before = await validateData(dir);
+      expect(before.issues.filter((i) => i.level === 'error')).toEqual([]);
+      expect(before.issues.some((i) => i.level === 'warning' && i.message.includes('previews should be at most'))).toBe(true);
+
+      const r = await validateData(dir, { verified: true });
+      const errors = r.issues.filter((i) => i.level === 'error');
+      const msgs = errors.map((e) => `${e.file}: ${e.message}`);
+      expect(msgs.filter((m) => m.includes('has no sha256'))).toHaveLength(9); // every other photo in the fixture
+      expect(msgs.some((m) => m.includes('01-adaptor.jpg has no sha256'))).toBe(false);
+      expect(msgs.filter((m) => m.includes('01-adaptor.jpg') && m.includes('previews must be at most'))).toHaveLength(1);
+      expect(msgs.filter((m) => m.includes('2026-09-08-test3') && m.includes('"pending"'))).toHaveLength(1);
+      expect(r.issues.some((i) => i.level === 'notice' && i.message.includes('"pending"'))).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses to publish placeholder photos', async () => {
     const dir = fixtureWithOverlay();
     try {
