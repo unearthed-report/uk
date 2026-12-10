@@ -17,7 +17,7 @@
   - eBay listings read through eBay's Browse API (production keys, 2026-12-10).
 
   Next, in order:
-  1. [docs/releases-and-environments.md](docs/releases-and-environments.md) (proposed 2026-12-10): the site on Cloudflare instead of GitHub Pages, a release for every merge to `main` deployed without rebuilding, staging in Unearthed's own Cloudflare account, promotion to production, branch previews, then production into the new account. This replaces "Wrangler environments" and "Move to its own Cloudflare account": the current account is shared, and R2 and AI Gateway token scopes can't be narrowed below a whole account. The new account needs Workers Paid, as the current one has.
+  1. [docs/releases-and-environments.md](docs/releases-and-environments.md) (proposed 2026-12-10): the site on Cloudflare instead of GitHub Pages, a release for every merge to `main` deployed without rebuilding, staging (a `staging` branch for its data) in Unearthed's own Cloudflare account, gradual production rollouts of releases only, branch previews of the site, then production into the new account. This replaces "Wrangler environments" and "Move to its own Cloudflare account": the current account is shared, and R2 and AI Gateway token scopes can't be narrowed below a whole account. The new account needs Workers Paid, as the current one has.
   2. Phase 4 of docs/submission-store.md: submission state and limits from KV into a Durable Object (key-value storage, no SQL). After the account move, so its data needn't be moved.
   3. Web Analytics.
 

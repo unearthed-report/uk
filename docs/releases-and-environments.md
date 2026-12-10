@@ -12,23 +12,39 @@ part of the diagrams below moves there.
   site needs a second host: GitHub Pages serves one site per repository.
 - **A deploy rebuilds from source.** What's live is whatever the deploy job built, so it can't be
   checked against what was tested, and going back means reverting and rebuilding.
+- **A deploy goes to everyone at once.** There's no way to give a new version a small share of
+  real traffic first, or to take it back in seconds.
 - **Cloudflare is in front of GitHub Pages anyway.** It proxies and caches the site, so we already
   need a cache-purge job, its own environment and token, the "Full" (not strict) TLS setting for
   GitHub's certificate, and four A records. Serving the site from Cloudflare removes all of that.
 - **The account move needs a rehearsal.** Building staging in the new account is that rehearsal.
+
+## Code and data
+
+Two separate things decide what someone sees: **which code** runs (a release) and **which data**
+it uses (an environment). Writes always go to the environment's own data.
+
+| | Code | Data | For |
+|---|---|---|---|
+| **Production** | releases only, rolled out gradually | production: `main`, production's KV and R2 | readers |
+| **Staging** | a release, or by hand any branch | its own: the `staging` branch, staging's KV and R2 | trying submissions, `/verify`, emails and crons without touching production |
+| **Branch previews** (the site only) | a branch | that branch's `data/` | reviewing a change, or a report before it merges. Static pages: they write nothing, and the API refuses them (its CORS allows only the site's own address) |
+
+**Only a release ever runs on production data.** A release is code that was reviewed and merged.
+There is no "preview" of the API Worker: any version of it bound to production's KV, R2 and App
+writes for real, so it's production, and it goes out as a production rollout.
 
 ## What we're aiming for
 
 - **The site is served by Cloudflare** (a Worker with static assets), not GitHub Pages.
 - **Every merge to `main` makes a release:** the site and the API Worker built once, attached to a
   GitHub release with a build-provenance attestation. Deploys never build; they deploy a release.
-- **Two environments, `staging` and `production`**, each with its own Cloudflare resources,
-  secrets and GitHub App. A new release goes to staging first, as a pre-release.
-- **Promotion:** a release is promoted to production when a maintainer approves it. A release
-  whose code is the same as production's (a data-only merge) is promoted at once, so approved
-  reports never wait on anyone.
+- **A new release goes to staging first,** as a pre-release.
+- **Production rollouts are gradual:** once a maintainer approves, a release gets a share of
+  production's traffic (10% at first), then 100%. Taking it back is a Workers rollback, in seconds.
+  A release whose code is the same as production's (a data-only merge) goes straight to 100%, so
+  approved reports never wait on anyone.
 - **Previews of the site for every branch** in this repository, against the staging API.
-- **Rollback** deploys an earlier release.
 
 ## Target architecture
 
@@ -41,46 +57,44 @@ flowchart LR
   reader(["Reader"])
 
   subgraph GH["GitHub: unearthed-report/uk"]
-    main[("main")]
+    main[("main<br/>production data")]
+    staging[("staging branch<br/>a copy of main's data<br/>+ test submissions · PR 8")]
     release["Release workflow<br/>builds once, attests<br/>PRs 3, 4"]
     rels[("Releases<br/>v2026.12.10.1 …<br/>pre-release → release")]
-    deploy["Deploy workflow<br/>deploys a release, never builds<br/>PRs 4, 9"]
+    deploy["Deploy workflow<br/>deploys a release, never builds<br/>gradual rollout · PRs 4, 9"]
     previews["Preview workflow<br/>branches here, never forks<br/>PR 10"]
     pagesgone["GitHub Pages<br/>+ cache purge<br/>PR 2"]
   end
 
-  subgraph SB["GitHub: sandbox repo"]
-    sbprs["Staging's submission PRs<br/>PR 8"]
-  end
-
   subgraph NEW["Cloudflare: Unearthed's own account"]
-    subgraph STG["staging"]
+    subgraph STG["staging · PRs 6–8"]
       sitestg["Site Worker<br/>+ branch previews"]
       apistg["API Worker<br/>own KV, R2, queues<br/>email and AI off"]
     end
     subgraph PRD["production · PR 11"]
       siteprd["Site Worker<br/>unearthed.org.uk<br/>PRs 1, 2"]
-      apiprd["API Worker<br/>api.unearthed.org.uk"]
+      apiprd["API Worker<br/>api.unearthed.org.uk<br/>versions: 10% → 100%"]
     end
   end
 
   dev -- "merge" --> main --> release --> rels
   rels -- "pre-release" --> deploy
-  dev -- "approve promotion" --> deploy
+  dev -- "approve the rollout" --> deploy
   deploy --> sitestg
   deploy --> apistg
   deploy --> siteprd
   deploy --> apiprd
   main -.-> pagesgone
   previews --> sitestg
-  apistg -- "opens PRs" --> sbprs
+  apistg -- "staging App:<br/>staging/** only" --> staging
+  main -- "reset by hand" --> staging
   reader --> siteprd
   reader --> apiprd
 
   classDef new fill:#d4f4dd,stroke:#2e7d32,color:#000
   classDef changed fill:#fff1c9,stroke:#b8860b,color:#000
   classDef gone fill:#eee,stroke:#999,stroke-dasharray:5 5,color:#666
-  class release,rels,previews,sbprs,sitestg,apistg,siteprd new
+  class release,rels,previews,staging,sitestg,apistg,siteprd new
   class deploy,apiprd changed
   class pagesgone gone
 ```
@@ -107,16 +121,24 @@ sequenceDiagram
   D->>S: deploy the release
   Note over M,S: try it on staging
   M->>D: approve "production" (the environment's reviewers)
-  D->>P: deploy the same files
-  D->>GH: mark it the latest release
+  D->>P: new versions of both Workers, 10% of traffic
+  Note over M,P: watch errors and the health check
+  alt looks right
+    M->>D: complete the rollout
+    D->>P: 100%
+    D->>GH: mark it the latest release
+  else something's wrong
+    M->>D: roll back
+    D->>P: the previous versions, 100%
+  end
 ```
 
 ### A data change
 
 A data-only merge (a report, the daily listing check, a photo move) makes a release too. Its code
-is the same as production's, so the deploy workflow promotes it without waiting: staging and
-production get it one after the other. If a code release is waiting for approval, the data
-release contains that code too, so it waits with it; promote code releases promptly.
+is the same as production's, so the deploy workflow sends it to staging and production, straight
+to 100%, with no one waiting. If a code release is waiting for approval, the data release contains
+that code too, so it waits with it; roll code releases out promptly.
 
 ## Decisions
 
@@ -127,7 +149,8 @@ Made while writing this plan; each can be changed before its phase starts.
    frequent (a few a day); their notes say whether they're data only.
 2. **Versions are dates:** `v2026.12.10.1`, `v2026.12.10.2`, …. A website has no API users to
    promise compatibility to, so semver says nothing useful.
-3. **Pre-release means "not in production yet".** Promotion clears the flag and marks it latest.
+3. **Pre-release means "not fully in production yet".** Completing the rollout clears the flag and
+   marks it latest.
 4. **Built once per environment.** The site build bakes in the API's address (`SUBMIT_API`), so
    the release workflow builds the site twice from the same commit, in the same job: one for
    staging, one for production. The Worker bundle is built once; its settings are passed at deploy
@@ -137,15 +160,25 @@ Made while writing this plan; each can be changed before its phase starts.
    release workflow built can reach Cloudflare.
 6. **Release tags are protected:** a ruleset lets only the release workflow create `v*` tags, and
    nobody update or delete them. Immutable releases, if the organisation can turn them on.
-7. **Promotion is gated by GitHub environments.** `production` requires a maintainer's approval
-   (as `infra` does). Data-only promotions deploy through `production-data`, which holds the same
+7. **Rollouts are gated by GitHub environments.** `production` requires a maintainer's approval
+   (as `infra` does). Data-only releases deploy through `production-data`, which holds the same
    Cloudflare token but needs no approval and is limited to `main`; the deploy workflow on `main`
    decides which, by comparing the release's code with production's.
-8. **Staging is separate all the way down:** its own Cloudflare account resources, secrets, sign-in
-   OAuth App and submission App. It can't write to this repository or production's buckets.
-9. **Branch previews only for branches in this repository,** never forks: a preview build runs the
-   branch's code. `submission/` and `verified/` branches get previews too, so reviewers can see a
-   report rendered before it merges.
+8. **Gradual rollouts use Workers versions:** `wrangler versions upload`, then `versions deploy`
+   with a percentage, for the site Worker and the API Worker. During a rollout a reader can get the
+   new site with the old API or the other way round, so **the API keeps working with the previous
+   release's site**, and the site with the previous API. A change that can't do that is split into
+   two releases.
+9. **Staging's data is a `staging` branch in this repository.** It starts as a copy of `main`, and
+   can be reset to `main` by hand (a workflow, maintainers only). Staging's submission branches are
+   `staging/submission/…` and open PRs into `staging`, never `main`; they're labelled `staging`.
+10. **Staging has its own GitHub Apps** (submission and sign-in) and Cloudflare resources. A
+    ruleset lets the staging App push only to `staging` and `staging/**`: GitHub can't limit an App
+    to branches, but a ruleset can. Staging's `/verify` and photo jobs use a `staging-photos`
+    environment allowed only on those branches, so production's environments stay `main`-only.
+11. **Branch previews only for branches in this repository,** never forks: a preview build runs the
+    branch's code. `submission/` and `verified/` branches get previews too, so reviewers can see a
+    report rendered before it merges.
 
 ## Plan: phases and pull requests
 
@@ -170,7 +203,7 @@ Done when unearthed.org.uk is served without GitHub Pages and the site looks the
 | PR | What | Where | Done |
 |---|---|---|---|
 | 3 | **The release workflow.** On every push to `main`: validate, build the site and the Worker bundle (`wrangler deploy --dry-run --outdir`), attach them to a release with notes from the merged PRs, attest. Nothing deploys from it yet | .github/workflows/release.yml | |
-| 4 | **Deploy a release.** The deploy workflow takes a release (the new one, or any earlier one by hand: rollback), verifies the attestation, deploys its files. No more building in deploy.yml. The daily rebuild and photos.yml's `site_only` run (see "Open questions") | .github/workflows/deploy.yml, photos.yml | |
+| 4 | **Deploy a release.** The deploy workflow takes a release (the new one, or any earlier one by hand: rollback), verifies the attestation, deploys its files, still to 100%. No more building in deploy.yml. The daily rebuild and photos.yml's `site_only` run (see "Open questions") | .github/workflows/deploy.yml, photos.yml | |
 | 5 | **Tags and environments in infra:** the `v*` tag ruleset; `production` with maintainers as reviewers; `production-data` | infra/ | |
 
 Done when a deploy is a release, and deploying an earlier release puts it back.
@@ -180,19 +213,20 @@ Done when a deploy is a release, and deploying an earlier release puts it back.
 | PR | What | Where | Done |
 |---|---|---|---|
 | 6 | **The new account in infra:** a second Cloudflare provider for the new account (state in the current R2 until phase 6), staging's buckets, queues, AI Gateway (off) | infra/ | |
-| 7 | **Wrangler environments.** `env.staging` in worker/wrangler.jsonc and site/wrangler.jsonc: staging's names for every binding, email and AI off, crons that only touch the sandbox. GitHub environment `staging` with its own token and secrets | worker/wrangler.jsonc, site/wrangler.jsonc, infra/ | |
-| 8 | **The sandbox repository and staging's Apps:** a repo where staging opens its submission PRs, a staging submission App installed only there, a staging sign-in OAuth App | infra/github.tf, docs/apps/ | |
+| 7 | **Wrangler environments.** `env.staging` in worker/wrangler.jsonc and site/wrangler.jsonc: staging's names for every binding, email and AI off, `GITHUB_BASE_BRANCH` `staging`. GitHub environment `staging` with its own token and secrets | worker/wrangler.jsonc, site/wrangler.jsonc, infra/ | |
+| 8 | **The `staging` branch and staging's Apps:** the branch, and the workflow that resets it to `main`; a staging submission App, and the ruleset that keeps it to `staging` and `staging/**`; a staging sign-in OAuth App; the `staging-photos` environment; staging's branch prefixes in the Worker | infra/github.tf, worker/src/, .github/workflows/, docs/apps/ | |
 
-Done when a submission on staging opens a PR in the sandbox, and nothing in production changed.
+Done when a submission on staging opens a PR into `staging`, `/verify` works on it, and nothing in
+production changed.
 
-### Phase 4: promotion
+### Phase 4: staging first, then gradual rollouts
 
 | PR | What | Where | Done |
 |---|---|---|---|
-| 9 | **Pre-release to staging, promotion to production.** A new release goes to staging; production needs the `production` approval, or goes through `production-data` when its code is production's. Promotion marks it latest | .github/workflows/deploy.yml | |
+| 9 | **Pre-release to staging, then a gradual production rollout.** A new release goes to staging; with the `production` approval, both Workers get a new version at 10%; completing (100%, marked latest) or rolling back are buttons on the run. Data-only releases go through `production-data` straight to 100% | .github/workflows/deploy.yml, docs/runbook.md | |
 
-Done when a code change reaches production only after staging and an approval, and a data change
-reaches it with no one waiting.
+Done when a code change reaches production only after staging and an approval, at 10% first, and a
+data change reaches it with no one waiting.
 
 ### Phase 5: branch previews
 
@@ -211,22 +245,24 @@ only because the account is shared ("R2 can't be scoped below the account") go.
 
 ## Open questions
 
-1. **Where staging's submissions go.** A sandbox repository (planned above), or a `staging` branch
-   in this one. The branch is simpler, but shares this repository's rulesets, code owners, review
-   rules and merge queue with production, and staging's App would need write access here.
-2. **Staging in the new account** (planned above), or in the current one first. The new account
+1. **Staging in the new account** (planned above), or in the current one first. The new account
    rehearses the move; the current one is quicker but every staging token reaches production's
    buckets too.
-3. **The daily rebuild.** The published counters change with the date, so deploy.yml rebuilds the
+2. **The daily rebuild.** The published counters change with the date, so deploy.yml rebuilds the
    site every morning. Either the release workflow makes a release each morning from `main` (same
-   code, so it promotes itself), or the date-dependent numbers are worked out in the browser and the
-   daily rebuild goes. The first is simpler.
-4. **Staging's addresses before the zone moves.** A Worker's custom domain must be on a zone in the
+   code, so it goes straight out), or the date-dependent numbers are worked out in the browser and
+   the daily rebuild goes. The first is simpler.
+3. **Staging's addresses before the zone moves.** A Worker's custom domain must be on a zone in the
    same account, and unearthed.org.uk stays in the current account until phase 6. So staging uses
-   `workers.dev` addresses until then; the sign-in OAuth App's callback is set to that.
-5. **Cloudflare Pages instead of a site Worker.** Both do per-branch previews. A Worker with static
-   assets uses the same Wrangler environments as the API, and is where Cloudflare is putting new
-   features; Pages is simpler for previews.
+   `workers.dev` addresses until then; the staging sign-in OAuth App's callback is set to that.
+4. **Cloudflare Pages instead of a site Worker.** Both do per-branch previews. A Worker with static
+   assets uses the same Wrangler environments and versions (so gradual rollouts) as the API, and
+   is where Cloudflare is putting new features; Pages is simpler for previews.
+5. **Staging's crons.** The daily listing check on staging would open PRs into `staging` and use
+   the eBay keys' daily allowance; probably off, run by hand when needed.
+6. **A/B experiments.** A gradual rollout is a safety measure, not an experiment: measuring which
+   version does better needs analytics (CLAUDE.md's "Web Analytics") and a visitor kept on one
+   version. Later, if ever.
 
 ### To check before each phase
 
@@ -234,6 +270,8 @@ Not verified while writing this; each could change a phase.
 
 - Workers static assets: the most files in one deployment on Workers Paid (the site has one file
   per page and image size), and how 404s and trailing slashes compare with Pages (phase 1).
+- Gradual deployments of a Worker with static assets: whether the assets split with the version,
+  and whether a reader stays on one version between requests (phase 4).
 - Workers preview URLs: whether a named preview (one per branch) can be uploaded from CI and
   replaced on the next push, and how long they last (phase 5).
 - Whether the organisation can turn on immutable releases (phase 2).
