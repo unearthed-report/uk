@@ -133,7 +133,7 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
             </div>
           )}
 
-          <header class="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
+          <header class="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_1fr]">
             <div>
               <p class="eyebrow">
                 <a href={paths.products()} class="text-muted">Products</a> / {CATEGORY_LABEL[p.data.category]}
@@ -201,7 +201,7 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
               </div>
             </div>
             {(hero || p.heroVideo) && (
-              <div class="space-y-4 self-start">
+              <div class="space-y-4 self-start lg:row-span-2">
                 {hero && (
                   <a href={allPhotos.length ? '#evidence' : undefined} class="relative block overflow-hidden rounded border border-line bg-sunken">
                     <img src={hero.large.src} width={hero.large.width} height={hero.large.height} alt={heroAlt || hero.alt} class="h-auto w-full" fetchpriority="high" />
@@ -211,8 +211,9 @@ const description = p ? (checked ? `${p.data.summary} Checked: no problems found
                 {p.heroVideo && <VideoPlayer video={p.heroVideo} />}
               </div>
             )}
+            {/* On wide screens, under the details, beside the photo and video. */}
+            <EvidenceNote class="lg:col-start-1" />
           </header>
-          <EvidenceNote class="mt-6" />
 
           <section aria-labelledby="seen-on" class="mt-14">
             <h2 id="seen-on" class="display text-2xl font-bold">Seen on</h2>
