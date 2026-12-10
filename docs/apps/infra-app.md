@@ -37,6 +37,8 @@ Every Monday the same workflow plans only, and fails if something was changed by
 | Members (organisation) | read and write | creating teams and managing their members |
 | Metadata | read | always included |
 
+The workflow names these when it asks for a token (`permission-*` in infra.yml), so a permission added to the App later doesn't reach it until the workflow asks for it too.
+
 **No webhook, and no callback URL:** it never signs anyone in.
 
 ## What it can't do

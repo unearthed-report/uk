@@ -22,10 +22,8 @@ on:
   issue_comment: # zizmor: ignore[dangerous-triggers] the allowed job checks write access first; see Security above
     types: [created]
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+# Each job says what it needs.
+permissions: {}
 
 concurrency:
   group: verify-${{ github.event.issue.number }}
@@ -38,6 +36,10 @@ jobs:
     if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Reading the commenter's permission needs only metadata; replying needs these.
+    permissions:
+      pull-requests: write
+      issues: write
     outputs:
       allowed: ${{ steps.auth.outputs.allowed }}
     steps:
@@ -59,7 +61,12 @@ jobs:
   slim:
     needs: allowed
     if: needs.allowed.outputs.allowed == 'true'
-    uses: ./.github/workflows/slim.yml # zizmor: ignore[secrets-inherit] environment secrets only; see below
+    uses: ./.github/workflows/slim.yml # zizmor: ignore[secrets-inherit,self-repository] environment secrets only, see below; ./ is the long-standing form
+    # The most any of slim.yml's jobs asks for: a called workflow gets no more than this.
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     with:
       pr: ${{ github.event.issue.number }}
       actor: ${{ github.event.comment.user.login }}
@@ -78,6 +85,11 @@ jobs:
     if: needs.allowed.outputs.allowed == 'true' && needs.slim.outputs.slim != 'true' && needs.slim.outputs.refuse == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Checkout; replies and reactions (verify-pr.ts). Commits use the App's token.
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     # The App key is an environment secret, available only to jobs on main (comment events always
     # run on the default branch).
     environment:
