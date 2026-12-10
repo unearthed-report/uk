@@ -6,7 +6,7 @@ price_gbp: 37.73
 markings: []
 submitted: 2026-12-10
 submitted_by: anonymous
-verification: pending
+verification: reviewed
 photos:
   - file: 01-product-2-core-single-insulated-next.jpg
     caption: 2 core single insulated next to metal outer
