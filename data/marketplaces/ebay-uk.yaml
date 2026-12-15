@@ -11,6 +11,7 @@ listing_id:
     - '/itm/(?:[^/?#]+/)?(?<id>\d{9,15})(?:[/?#]|$)'
     - '[?&]item=(?<id>\d{9,15})'
   canonical_url: https://www.ebay.co.uk/itm/{id}
+buyer_protection: Money Back Guarantee
 report_safety:
   how: >-
     On the listing, select the question mark icon (three dots on mobile), then under "Report

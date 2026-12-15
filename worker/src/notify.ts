@@ -10,10 +10,11 @@ import { errorText, log } from './log.ts';
 import { apiOrigin, type Env } from './env.ts';
 import { footer, hmacHex, sameString, sendEmail, sitePage } from './email.ts';
 import type { State, SubmissionRecord } from './tracking.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
 const notifyKey = (id: string) => `notify:${id}`;
 /** Long enough for a slow review; a finished submission's address is deleted straight away. */
-const KEEP_ADDRESS = 120 * 86_400;
+const KEEP_ADDRESS = RETENTION.submissionEmail;
 const FINAL: readonly State[] = ['merged', 'closed'];
 
 export async function rememberAddress(env: Env, id: string, email: string): Promise<void> {

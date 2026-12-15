@@ -3,14 +3,18 @@ import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import AlreadyReported from '../../components/AlreadyReported.astro';
 import { paths } from '../../lib/links';
-import { OFFICIAL } from '../../lib/sources';
+import { getModel } from '../../lib/site-data';
+import { SEVERITY_LABEL } from '../../lib/format';
+
+// The results table: every hazard with a `found:` line in data/hazards.yaml.
+const results = (await getModel()).hazards.filter((h) => h.data.found);
 ---
 
 <Prose
   eyebrow="Guides"
   title="Check your product"
   lede="These checks find the most common dangerous faults in cheap electricals bought online. Every one is done with the product unplugged."
-  sources={[OFFICIAL.electricalEquipment, OFFICIAL.plugsAndSockets]}
+  sources={['eesr-2016', 'plugs-sockets-1994']}
 >
   <AlreadyReported next="checks" />
 
@@ -111,16 +115,16 @@ import { OFFICIAL } from '../../lib/sources';
   <table>
     <thead><tr><th>You found</th><th>What it means</th></tr></thead>
     <tbody>
-      <tr><td>Metal you can touch, no Class II symbol, no earth connection</td><td><a href={paths.hazard('no-earth-connection')}>No earth connection</a> (critical)</td></tr>
-      <tr><td>Some metal parts earthed, others not</td><td><a href={paths.hazard('earth-continuity-fail')}>Poor earth continuity</a> (critical)</td></tr>
-      <tr><td>Plastic earth pin on a metal product</td><td><a href={paths.hazard('insulated-earth-pin-on-class-i')}>Plastic earth pin</a> (critical)</td></tr>
-      <tr><td>No fuse, a dummy fuse, or 13 A on a lamp</td><td><a href={paths.hazard('fuse-missing-or-wrong')}>Fuse missing or wrong</a> (critical)</td></tr>
-      <tr><td>Live and neutral pins without black sleeves</td><td><a href={paths.hazard('pin-sleeves-missing')}>Pins not sleeved</a> (serious)</td></tr>
-      <tr><td>No BS 1363 marking, or a foreign plug with a travel adaptor</td><td><a href={paths.hazard('plug-not-bs1363')}>Plug not BS 1363</a> (serious)</td></tr>
-      <tr><td>Lampholder live with the switch off, or the screw thread on live</td><td><a href={paths.hazard('polarity-or-switch-fault')}>Wired the wrong way round</a> (critical)</td></tr>
-      <tr><td>Lampholder, switch or bulb marked 110 V to 125 V</td><td><a href={paths.hazard('wrong-voltage-parts')}>Parts not rated for UK mains</a> (serious)</td></tr>
-      <tr><td>No importer name and address</td><td><a href={paths.hazard('missing-trader-markings')}>Missing trader markings</a></td></tr>
-      <tr><td>No voltage, model number or maximum bulb wattage on the product</td><td><a href={paths.hazard('rating-label-missing')}>Rating label missing</a></td></tr>
+      {
+        results.map((h) => (
+          <tr>
+            <td>{h.data.found}</td>
+            <td>
+              <a href={paths.hazard(h.id)}>{h.data.title}</a> ({SEVERITY_LABEL[h.data.severity].toLowerCase()})
+            </td>
+          </tr>
+        ))
+      }
     </tbody>
   </table>
   <p>The full list is on the <a href={paths.hazards()}>hazards page</a>.</p>

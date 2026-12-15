@@ -2,14 +2,19 @@
 import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import { paths } from '../../lib/links';
-import { OFFICIAL } from '../../lib/sources';
+import { getModel } from '../../lib/site-data';
+
+const model = await getModel();
+const law = (id: string) => model.regulations.find((r) => r.id === id)!.data;
+// Each marketplace's own refund scheme, from data/marketplaces/ (buyer_protection).
+const protections = model.marketplaces.filter((m) => !m.data.test && m.data.buyer_protection).map((m) => `${m.data.name}’s ${m.data.buyer_protection}`);
 ---
 
 <Prose
   eyebrow="Guides"
   title="Own one?"
   lede="If you have a product listed on Unearthed, or one that fails the checks, here is what to do."
-  sources={[OFFICIAL.consumerRightsAct, OFFICIAL.consumerCreditS75]}
+  sources={['cra-2015', 'cca-1974-s75']}
 >
   <Callout tone="danger" title="Stop using it now">
     <p>Unplug it and don’t use it again, even “just for now”. A fault inside can make a product with no earth live without warning.</p>
@@ -23,7 +28,7 @@ import { OFFICIAL } from '../../lib/sources';
 
   <h2>2. Get your money back</h2>
   <p>
-    Under the <a href="https://www.legislation.gov.uk/ukpga/2015/15">Consumer Rights Act 2015</a>, goods must be of satisfactory quality, and safety is part of
+    Under the <a href={law('cra-2015').url}>Consumer Rights Act 2015</a>, goods must be of satisfactory quality, and safety is part of
     that. A product that was dangerous when it arrived was never of satisfactory quality.
   </p>
   <ul>
@@ -40,11 +45,11 @@ import { OFFICIAL } from '../../lib/sources';
   <p>If the seller won’t refund you:</p>
   <ul>
     <li>
-      Use the marketplace’s buyer protection, such as Amazon’s A-to-z Guarantee or eBay’s Money Back Guarantee. Say clearly that the product is unsafe.
+      Use the marketplace’s buyer protection{protections.length > 0 && `, such as ${protections.join(' or ')}`}. Say clearly that the product is unsafe.
     </li>
     <li>
       If you paid by <strong>debit or credit card</strong>, ask your bank for a <strong>chargeback</strong>. If you paid by credit card and the item cost over £100 (up to £30,000),
-      you can also claim under <a href={OFFICIAL.consumerCreditS75.url}><strong>section 75</strong> of the Consumer Credit Act 1974</a>.
+      you can also claim under <a href={law('cca-1974-s75').url}><strong>section 75</strong> of the Consumer Credit Act 1974</a>.
     </li>
     <li>If you paid with PayPal, open a dispute through PayPal.</li>
   </ul>

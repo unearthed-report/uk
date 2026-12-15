@@ -1,6 +1,10 @@
 ---
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
+import { RETENTION, describeDuration } from '../../lib/retention';
+
+// How long things are kept, worded from the limits the API Worker actually uses.
+const d = Object.fromEntries(Object.entries(RETENTION).map(([k, v]) => [k, describeDuration(v)])) as Record<keyof typeof RETENTION, string>;
 ---
 
 <Prose eyebrow="About" title="Privacy" lede="Unearthed doesn’t use cookies or advertising, and keeps as little as it can. Contributors control how they are credited.">
@@ -48,12 +52,12 @@ import { paths } from '../../lib/links';
   <ul>
     <li>
       <strong>Signing in:</strong> GitHub tells us your account number, username, display name and when your account was created (new accounts can’t submit online, to keep out throwaway accounts). We use them for that one sign-in and don’t keep GitHub’s
-      access token. Your sign-in lasts two hours and is kept in your browser tab (session storage), so it ends when you close the tab.
+      access token. Your sign-in lasts {d.session} and is kept in your browser tab (session storage), so it ends when you close the tab.
     </li>
     <li>
       <strong>Photos:</strong> full-size photos are stored with Cloudflare (R2) and can be opened by anyone with the link, which appears in the public pull
       request. Smaller copies go into the pull request on GitHub. If the pull request is closed without being published, the full-size photos stop being
-      public within about an hour (copies cached by Cloudflare can last up to a day) and are deleted a week later. The smaller copies stay in the closed pull request’s history on GitHub unless we ask GitHub to remove them.
+      public within about an hour (copies cached by Cloudflare can last up to a day) and are deleted {d.rejectedPhotos} later. The smaller copies stay in the closed pull request’s history on GitHub unless we ask GitHub to remove them.
     </li>
     <li>
       <strong>Your submission</strong> waits in a queue with Cloudflare until the pull request is opened, usually within a few minutes (longer when lots of people are sending evidence), and is then deleted. If it can’t
@@ -66,8 +70,8 @@ import { paths } from '../../lib/links';
     </li>
     <li>
       <strong>Tracking:</strong> so you and others can see what’s pending, we keep a short record of each submission (your account number and username, the
-      listing, the product title and the pull request) for a year after its pull request is merged or closed. Counts used to limit submissions per account
-      are kept for two days.
+      listing, the product title and the pull request) for {d.finishedSubmission} after its pull request is merged or closed. Counts used to limit submissions per account
+      are kept for {d.submissionCounts}.
     </li>
   </ul>
 
@@ -77,15 +81,15 @@ import { paths } from '../../lib/links';
     <li>
       <strong>About your submission:</strong> if you give an email address on the online form, we email you when it’s received, when its pull request opens, and
       when it’s published or closed. The address is kept with Cloudflare, apart from your submission (it never goes into the pull request), and deleted when
-      the submission is finished, or after 120 days at most.
+      the submission is finished, or after {d.submissionEmail} at most.
     </li>
     <li>
-      <strong>About a product:</strong> if you ask on a product’s page, we first email you a link to confirm. Until you do, we keep the address for two days and
+      <strong>About a product:</strong> if you ask on a product’s page, we first email you a link to confirm. Until you do, we keep the address for {d.unconfirmedWatch} and
       send nothing else. Once confirmed, we keep it with Cloudflare, with the products you follow, and email you at most once a day when one of them changes.
     </li>
     <li>
-      <strong>Emailing us:</strong> mail to our contact address is forwarded to a maintainer’s inbox. It sends one automatic reply, and to send no more than one a
-      week we keep a scrambled (hashed) form of your address for a week. Nothing else is kept with Cloudflare.
+      <strong>Emailing us:</strong> mail to our contact address is forwarded to a maintainer’s inbox. It sends one automatic reply, and so as not to send another within{' '}
+      {d.contactReply}, we keep a scrambled (hashed) form of your address for that long. Nothing else is kept with Cloudflare.
     </li>
     <li>
       <strong>Stopping:</strong> every email has a link that stops them and deletes your address, and mail apps’ “unsubscribe” button does the same.

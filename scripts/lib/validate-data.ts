@@ -8,7 +8,17 @@ import path from 'node:path';
 import sharp, { type Metadata } from 'sharp';
 import exifr from 'exifr';
 import type { z } from 'zod';
-import { COLLECTIONS, LIST_COLLECTIONS, MARKDOWN_COLLECTIONS, type CollectionName, NATIVE_ID_RE, REPORT_ID_RE, SLUG_RE } from '../../src/lib/schema.ts';
+import {
+  COLLECTIONS,
+  LIST_COLLECTIONS,
+  MARKDOWN_COLLECTIONS,
+  type CollectionName,
+  NATIVE_ID_RE,
+  REPORT_ID_RE,
+  SEVERITIES,
+  SLUG_RE,
+  VERIFICATION_LEVELS,
+} from '../../src/lib/schema.ts';
 import { markdownProblems } from '../../src/lib/safe-markdown.ts';
 import { displayPath, listReportPhotos, loadRawData, type RawEntry } from '../../src/lib/fs-data.ts';
 import { buildModel, canonicalProductId, type Entry, type ParsedData } from '../../src/lib/model.ts';
@@ -149,12 +159,21 @@ export async function validateData(dataDir: string, opts: ValidateOptions = {}):
     if (!SLUG_RE.test(m.id)) add('error', fileOf(m), 'file name must be lower-case words joined by hyphens, e.g. amazon-uk.yaml');
   }
 
-  for (const coll of ['hazards', 'regulations', 'corrections'] as const) {
+  for (const coll of ['hazards', 'regulations', 'corrections', 'severities', 'verification-levels'] as const) {
     const seen = new Set<string>();
     for (const e of raw[coll]) {
       if (seen.has(e.id)) add('error', fileOf(e), `duplicate id "${e.id}"`);
       seen.add(e.id);
     }
+  }
+  // Every level the schema allows needs its label and explanation (src/lib/format.ts reads them).
+  for (const [coll, levels] of [
+    ['severities', SEVERITIES],
+    ['verification-levels', VERIFICATION_LEVELS],
+  ] as const) {
+    const have = new Set(raw[coll].map((e) => e.id));
+    const missing = levels.filter((l) => !have.has(l));
+    if (missing.length) add('error', `${displayPath(path.join(dataDir, COLLECTIONS[coll].pattern))}`, `needs an entry for ${missing.map((m) => `"${m}"`).join(', ')}`);
   }
 
   const reportIds = new Map<string, RawEntry>();
@@ -516,5 +535,17 @@ export async function checkPhoto(filePath: string, opts: { preview?: boolean; st
 }
 
 function emptyParsed(): ParsedData {
-  return { marketplaces: [], sellers: [], listings: [], products: [], reports: [], hazards: [], regulations: [], responses: [], corrections: [] };
+  return {
+    marketplaces: [],
+    sellers: [],
+    listings: [],
+    products: [],
+    reports: [],
+    hazards: [],
+    regulations: [],
+    responses: [],
+    corrections: [],
+    severities: [],
+    'verification-levels': [],
+  };
 }

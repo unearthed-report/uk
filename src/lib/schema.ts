@@ -118,6 +118,11 @@ export const marketplaceSchema = z.strictObject({
     })
     .optional(),
   /**
+   * The marketplace's own refund scheme for buyers, by its name without the marketplace's
+   * ("A-to-z Guarantee"). Named in the "Own one?" guide and on the marketplace's page.
+   */
+  buyer_protection: text.optional(),
+  /**
    * The test shop on our own site (src/lib/test-shop.ts): hidden from the site. What's merged from
    * it is kept apart from everything the site lists (src/lib/test-shop-data.ts).
    */
@@ -307,7 +312,27 @@ export const hazardSchema = z.strictObject({
    * those can't be passed checks in a "no problems found" report.
    */
   check: z.strictObject({ title: text, how: text }).optional(),
+  /** What a buyer finds, in a few words: a row of the results table in the "Check your product" guide. */
+  found: text.optional(),
+  /** The photos this finding needs: a row of the table in the evidence standard. */
+  evidence_photos: text.optional(),
   regulations: z.array(slug).default([]),
+});
+
+// ---------------------------------------------------------------------------------------------
+// data/severities.yaml and data/verification-levels.yaml (maintainers only): what each level is
+// called and means. One entry for every level the schema allows (checked by `npm run validate`).
+export const severitySchema = z.strictObject({
+  id: z.enum(SEVERITIES),
+  label: text,
+  /** One sentence, shown under the label. */
+  explained: text,
+});
+export const verificationLevelSchema = z.strictObject({
+  id: z.enum(VERIFICATION_LEVELS),
+  label: text,
+  /** One sentence, shown on badges and in the methodology. */
+  explained: text,
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -321,6 +346,14 @@ export const regulationSchema = z.strictObject({
   url: webUrl.optional(),
   /** Plain English, light Markdown. */
   summary: text,
+  /**
+   * When this summary (and any phone numbers) was last checked against the official source:
+   * YYYY-MM-DD, or YYYY-MM when only the month is known. Shown as "last checked" on every page
+   * that names this source.
+   */
+  checked: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/, 'must be YYYY-MM-DD or YYYY-MM'),
+  /** Helpline numbers, for guidance from an advice service. */
+  phones: z.array(z.strictObject({ number: text, note: text.optional() })).default([]),
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -369,6 +402,8 @@ export type Action = z.output<typeof actionSchema>;
 export type Report = z.output<typeof reportSchema>;
 export type Hazard = z.output<typeof hazardSchema>;
 export type Regulation = z.output<typeof regulationSchema>;
+export type SeverityEntry = z.output<typeof severitySchema>;
+export type VerificationLevelEntry = z.output<typeof verificationLevelSchema>;
 
 /** Every collection, its schema and where its files live (relative to the data directory). */
 export const COLLECTIONS = {
@@ -381,10 +416,12 @@ export const COLLECTIONS = {
   regulations: { schema: regulationSchema, pattern: 'regulations.yaml' },
   responses: { schema: responseSchema, pattern: 'responses/*.md' },
   corrections: { schema: correctionSchema, pattern: 'corrections.yaml' },
+  severities: { schema: severitySchema, pattern: 'severities.yaml' },
+  'verification-levels': { schema: verificationLevelSchema, pattern: 'verification-levels.yaml' },
 } as const;
 
 /** Collections stored as one YAML list in a single file. */
-export const LIST_COLLECTIONS = new Set<CollectionName>(['hazards', 'regulations', 'corrections']);
+export const LIST_COLLECTIONS = new Set<CollectionName>(['hazards', 'regulations', 'corrections', 'severities', 'verification-levels']);
 /** Collections stored as Markdown with YAML front matter. */
 export const MARKDOWN_COLLECTIONS = new Set<CollectionName>(['reports', 'responses']);
 export type CollectionName = keyof typeof COLLECTIONS;

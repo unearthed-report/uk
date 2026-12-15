@@ -9,7 +9,7 @@ import { miniMarkdown } from '../../lib/md';
 import { SEVERITY_EXPLAINED, SEVERITY_LABEL } from '../../lib/format';
 import { paths } from '../../lib/links';
 import SourceNote from '../../components/SourceNote.astro';
-import { regulationSources, sourceJsonLd } from '../../lib/sources';
+import { officialSource, sourceJsonLd } from '../../lib/sources';
 
 export async function getStaticPaths() {
   const model = await getModel();
@@ -19,7 +19,7 @@ interface Props {
   h: HazardView;
 }
 const { h } = Astro.props;
-const sources = regulationSources(h.regulations);
+const sources = h.regulations.map(officialSource);
 ---
 
 <Base title={h.data.title} description={h.data.summary}>

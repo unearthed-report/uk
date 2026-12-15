@@ -3,15 +3,17 @@
  * The top of a page that summarises official sources: says it's a summary, names the official
  * sources to check and cite, and when the facts were last checked (src/lib/sources.ts).
  */
-import { formatDate } from '../lib/format';
 import { paths } from '../lib/links';
-import { GUIDANCE_CHECKED, type OfficialSource } from '../lib/sources';
+import { formatChecked, lastChecked, type OfficialSource } from '../lib/sources';
 
 interface Props {
   sources: OfficialSource[];
   class?: string;
 }
 const { sources, class: cls } = Astro.props;
+// The oldest of the sources' dates: "on 15 Dec 2026", or "in Dec 2026" when only the month is known.
+const checked = lastChecked(sources);
+const when = `${checked.length > 7 ? 'on' : 'in'} ${formatChecked(checked)}`;
 ---
 
 <aside role="note" class:list={['max-w-[68ch] rounded border border-line bg-surface px-4 py-3 text-[0.95rem] leading-relaxed', cls]} data-source-note>
@@ -23,5 +25,5 @@ const { sources, class: cls } = Astro.props;
         {s.url ? <a href={s.url}>{s.name}</a> : s.name}
       </>
     ))
-  }. Last checked against them on {formatDate(GUIDANCE_CHECKED)}. <a href={`${paths.about()}#sources`}>What Unearthed is a source for</a>
+  }. Last checked against them {when}. <a href={`${paths.about()}#sources`}>What Unearthed is a source for</a>
 </aside>

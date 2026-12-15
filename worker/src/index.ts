@@ -57,9 +57,10 @@ import { handleContactEmail, type IncomingEmail } from './contact.ts';
 import { notifySubmitter, rememberAddress, stopSubmissionEmails } from './notify.ts';
 import { confirmRequest, productsFromSite, sendWatchDigest, stopRequest, watchRequest } from './watch.ts';
 import { LISTING_CHECKS_CRON, WATCH_DIGEST_CRON } from './schedule.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
 const DATA = data as WorkerData;
-const SESSION_TTL = 2 * 60 * 60;
+const SESSION_TTL = RETENTION.session;
 const STATE_COOKIE = 'unearthed_oauth_state';
 
 type Handler = (req: Request, env: Env, url: URL) => Promise<Response>;

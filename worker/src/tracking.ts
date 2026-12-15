@@ -15,6 +15,7 @@ import { errorText, log } from './log.ts';
 import type { Env, KVLike } from './env.ts';
 import { gh, githubFields } from './github.ts';
 import { notifySubmitter } from './notify.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
 export type State =
   /** Saved and queued; the pull request hasn't been opened yet. */
@@ -86,9 +87,9 @@ export const toPublic = (r: SubmissionRecord): PublicRecord => ({
 });
 
 const DAY = 86_400;
-const KEEP_FINISHED = 365 * DAY;
+const KEEP_FINISHED = RETENTION.finishedSubmission;
 /** A closed, unmerged submission's photos are deleted this long after it closes (in case it's reopened or redone). */
-export const PHOTO_GRACE_DAYS = 7;
+export const PHOTO_GRACE_DAYS = RETENTION.rejectedPhotos / DAY;
 
 export const photosKey = (id: string) => `photos:${id}`;
 export const cleanupKey = (id: string) => `cleanup:${id}`;
