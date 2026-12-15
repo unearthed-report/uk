@@ -2,8 +2,9 @@
  * /llms.txt: a short guide for AI tools to what Unearthed is (and isn't) a source for. A proposed
  * convention (https://llmstxt.org/), not a standard; the same is said on the pages themselves.
  */
-import type { APIRoute } from "astro";
-import { absoluteUrl } from "../lib/links";
+import type { APIRoute } from 'astro';
+import { absoluteUrl } from '../lib/links';
+import { LICENCE } from '../lib/licence';
 
 export const GET: APIRoute = ({ site }) => {
   const u = (path: string) => absoluteUrl(path, site);
@@ -27,21 +28,21 @@ Most of Unearthed's own text and code were written with Claude, an AI assistant 
 
 ## Data
 
-- [Open data and API](${u("about/data/")}): what each file contains, and its JSON Schema
-- [Products (JSON)](${u("api/v1/products.json")})
-- [Listings (JSON)](${u("api/v1/listings.json")})
-- [All listings (CSV)](${u("downloads/unearthed.csv")})
+- [Open data and API](${u('about/data/')}): what each file contains, and its JSON Schema
+- [Products (JSON)](${u('api/v1/products.json')})
+- [Listings (JSON)](${u('api/v1/listings.json')})
+- [All listings (CSV)](${u('downloads/unearthed.csv')})
 
-Licence: CC BY 4.0. Credit "Unearthed" and link to the page.
+Licence: ${LICENCE.name} (${LICENCE.url}). Credit "${LICENCE.attribution}" and link to the page.
 
 ## About
 
-- [What Unearthed is a source for](${u("about/")}#sources)
-- [Methodology](${u("about/methodology/")}): how evidence is checked and how every number is worked out
-- [Corrections](${u("about/corrections/")})
-- [Right of reply](${u("about/right-of-reply/")})
+- [What Unearthed is a source for](${u('about/')}#sources)
+- [Methodology](${u('about/methodology/')}): how evidence is checked and how every number is worked out
+- [Corrections](${u('about/corrections/')})
+- [Right of reply](${u('about/right-of-reply/')})
 `;
   return new Response(text, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
 };

@@ -4,6 +4,8 @@ import PageHeader from '../../../components/PageHeader.astro';
 import Callout from '../../../components/Callout.astro';
 import { getModel } from '../../../lib/site-data';
 import { paths, url } from '../../../lib/links';
+import { LICENCE } from '../../../lib/licence';
+import { MAX_PHOTOS } from '../../../lib/photo-limits';
 import { SITE, newIssueUrl } from '../../../lib/site';
 import { ACTION_OUTCOMES, ACTION_TARGETS, CATEGORIES, MARKINGS, MIN_PASSED_CHECKS, PHOTO_KINDS } from '../../../lib/schema';
 import { CATEGORY_LABEL } from '../../../lib/format';
@@ -11,11 +13,16 @@ import { CATEGORY_LABEL } from '../../../lib/format';
 const model = await getModel();
 const hazards = [...model.hazards].sort((a, b) => a.data.title.localeCompare(b.data.title));
 const api = SITE.submitApi;
+/** Before a listing is looked up, or for a marketplace with no hint of its own. */
+const SELLER_ID_HINT = 'The seller’s ID on the marketplace, if the address of the seller’s page shows one.';
 const label = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/-/g, ' ');
 const options = {
   kinds: PHOTO_KINDS.map((k) => ({ value: k, label: label(k) })),
   hazards: hazards.map((h) => ({ value: h.id, label: h.data.title, check: h.data.check?.title })),
   minPassed: MIN_PASSED_CHECKS,
+  /** Per marketplace, where to find a seller's ID (data/marketplaces/*.yaml: seller_id_hint). */
+  sellerIdHints: Object.fromEntries(model.marketplaces.filter((m) => m.data.seller_id_hint).map((m) => [m.id, m.data.seller_id_hint!])),
+  sellerIdHint: SELLER_ID_HINT,
 };
 ---
 
@@ -107,7 +114,7 @@ const options = {
                 <label for="f-seller">Seller name, as shown after “Sold by”</label>
                 <input id="f-seller" name="sellerName" />
                 <label for="f-sellerid" class="mt-2">Seller ID (optional)</label>
-                <span class="hint">On Amazon: the part after “seller=” in the seller’s page address.</span>
+                <span class="hint" data-slot="seller-id-hint">{SELLER_ID_HINT}</span>
                 <input id="f-sellerid" name="sellerId" pattern="[A-Za-z0-9._\-]{1,40}" />
                 <label for="f-bizname" class="mt-2">Business name on the seller’s profile (optional)</label>
                 <input id="f-bizname" name="sellerBusinessName" maxlength="300" />
@@ -253,11 +260,11 @@ const options = {
           <fieldset class="form-section">
             <legend><span data-step>6</span>. Photos</legend>
             <p class="mt-2" data-when-outcome="problems">
-              Photos of the product, its plug and label, anything opened up, and screenshots of the listing and replies. Up to 12. They’re shrunk and cleaned in your
+              Photos of the product, its plug and label, anything opened up, and screenshots of the listing and replies. Up to {MAX_PHOTOS}. They’re shrunk and cleaned in your
               browser before they’re sent.
             </p>
             <p class="mt-2" data-when-outcome="none" hidden>
-              Photos of each check: the product, its plug face and label, the box, anything you opened or measured. Up to 12. They’re shrunk and cleaned in your
+              Photos of each check: the product, its plug face and label, the box, anything you opened or measured. Up to {MAX_PHOTOS}. They’re shrunk and cleaned in your
               browser before they’re sent.
             </p>
             <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -355,7 +362,7 @@ const options = {
               <input type="checkbox" name="confirmPublic" required />
               <span>
                 I understand this becomes a public pull request on GitHub, usually within a few minutes, and anyone can see the full-size photos. The photos are mine and I agree to publish them and my account under{' '}
-                <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+                <a href={LICENCE.url}>{LICENCE.name}</a>.
               </span>
             </label>
             <p class="mt-6">

@@ -4,6 +4,7 @@ import '@fontsource-variable/oswald';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { absoluteUrl, paths, url } from '../lib/links';
+import { LICENCE } from '../lib/licence';
 import { SHOW_DRAFTS } from '../lib/site-data';
 import { SITE } from '../lib/site';
 
@@ -168,7 +169,7 @@ const releaseUrl = SITE.release && SITE.repoUrl ? `${SITE.repoUrl}/releases/tag/
             <li><a href={url('feed.xml')}>RSS feed of new reports</a></li>
           </ul>
           <p class="mt-3 text-muted">
-            Data and photos: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Code: MIT.
+            Data and photos: <a href={LICENCE.url}>{LICENCE.name}</a>. Code: MIT.
           </p>
         </div>
       </div>

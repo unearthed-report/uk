@@ -2,6 +2,7 @@
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
 import { getModel } from '../../lib/site-data';
+import { MAX_EDGE } from '../../lib/photo-limits';
 import { PUBLISHED_LEVELS, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from '../../lib/format';
 
 // The photos table: every hazard with an `evidence_photos:` line in data/hazards.yaml.
@@ -45,7 +46,7 @@ const photoRows = (await getModel()).hazards.filter((h) => h.data.evidence_photo
     <li>Sharp, well lit and close enough to read text. Use a plain background.</li>
     <li>For meter tests, get both probes and the display in one shot.</li>
     <li>Don’t edit, filter or crop out anything that matters. Blurring personal details is fine.</li>
-    <li>JPEG or PNG. Location and camera data is removed automatically, and photos are resized to 2000 pixels.</li>
+    <li>JPEG or PNG. Location and camera data is removed automatically, and photos are resized to {MAX_EDGE} pixels.</li>
   </ul>
 
   <h2>Screenshots of replies</h2>

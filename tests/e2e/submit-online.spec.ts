@@ -150,6 +150,8 @@ test('fills in from the listing and submits evidence with a cleaned photo', asyn
   await expect(page.getByText('new to Unearthed. We filled in')).toBeVisible();
   await expect(page.getByLabel('Listing title, exactly as shown')).toHaveValue('Retro Lamp E27 40W T1004, Industrial Desk Light');
   await expect(page.getByLabel('Seller name, as shown after “Sold by”')).toHaveValue('Lamp Shop');
+  // The looked-up marketplace's own hint (data/marketplaces/amazon-uk.yaml: seller_id_hint).
+  await expect(page.getByText('The part after “seller=” in the seller’s page address.')).toBeVisible();
   await expect(page.getByLabel('Business name on the seller’s profile (optional)')).toHaveValue('LAMP SHOP TRADING LTD');
   await expect(page.getByLabel('Business address on the seller’s profile (optional)')).toHaveValue('1 Example Road, Hong Kong');
   await expect(page.getByLabel('Who stored and shipped it?')).toHaveValue('marketplace');

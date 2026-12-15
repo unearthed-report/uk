@@ -3,6 +3,7 @@ import Prose from '../../layouts/Prose.astro';
 import { COLLECTIONS } from '../../lib/schema';
 import { apiSchemas } from '../../lib/api';
 import { absoluteUrl, paths, url } from '../../lib/links';
+import { LICENCE } from '../../lib/licence';
 
 // Unearthed is the original source for this data: say so for machines too.
 const dataset = JSON.stringify({
@@ -13,7 +14,7 @@ const dataset = JSON.stringify({
     'Photo-backed reports from buyers of electrical products sold to UK buyers through online marketplaces, the listings and sellers named, and checks of how long each listing stayed on sale after being reported. Each report is a buyer’s own account, looked over by a maintainer; it is not an official finding that a product is unsafe.',
   url: absoluteUrl('about/data/'),
   creator: { '@type': 'Organization', name: 'Unearthed', url: absoluteUrl('') },
-  license: 'https://creativecommons.org/licenses/by/4.0/',
+  license: LICENCE.url,
   isAccessibleForFree: true,
   inLanguage: 'en-GB',
   spatialCoverage: 'United Kingdom',
@@ -36,7 +37,7 @@ const endpoints: [string, string][] = [
 ];
 ---
 
-<Prose eyebrow="About" title="Open data and API" lede="Everything on Unearthed is available as static JSON and CSV, free to reuse under CC BY 4.0. Credit “Unearthed” and link back.">
+<Prose eyebrow="About" title="Open data and API" lede={`Everything on Unearthed is available as static JSON and CSV, free to reuse under ${LICENCE.name}. Credit “${LICENCE.attribution}” and link back.`}>
   <script slot="head" type="application/ld+json" set:html={dataset} />
   <h2>What this data is</h2>
   <p>

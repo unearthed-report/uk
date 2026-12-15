@@ -1,6 +1,7 @@
 ---
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
+import { LICENCE } from '../../lib/licence';
 import { newIssueUrl } from '../../lib/site';
 import ContactNotForProducts from '../../components/ContactNotForProducts.astro';
 
@@ -67,7 +68,7 @@ const correctionUrl = newIssueUrl('correction.yml');
 
   <h2>Licences</h2>
   <ul>
-    <li>Data, text and photos: <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>. Credit “Unearthed” and link to the page.</li>
+    <li>Data, text and photos: <a href={LICENCE.url}>{LICENCE.fullName}</a>. Credit “{LICENCE.attribution}” and link to the page.</li>
     <li>Code: MIT licence.</li>
     <li>Marketplace and brand names are used only to identify them, and belong to their owners.</li>
   </ul>

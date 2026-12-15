@@ -127,6 +127,11 @@ export const marketplaceSchema = z.strictObject({
    * it is kept apart from everything the site lists (src/lib/test-shop-data.ts).
    */
   test: z.boolean().default(false),
+  /** One public sentence about the marketplace, shown under its name on its page. */
+  about: text.optional(),
+  /** Where to find a seller's ID, shown on the online form once a listing from here is looked up. */
+  seller_id_hint: text.optional(),
+  /** For maintainers: never shown on the site. */
   notes: text.optional(),
 });
 
@@ -320,13 +325,17 @@ export const hazardSchema = z.strictObject({
 });
 
 // ---------------------------------------------------------------------------------------------
-// data/severities.yaml and data/verification-levels.yaml (maintainers only): what each level is
+// data/severities.yaml, data/verification-levels.yaml and data/categories.yaml (maintainers only): what each level is
 // called and means. One entry for every level the schema allows (checked by `npm run validate`).
 export const severitySchema = z.strictObject({
   id: z.enum(SEVERITIES),
   label: text,
   /** One sentence, shown under the label. */
   explained: text,
+});
+export const categorySchema = z.strictObject({
+  id: z.enum(CATEGORIES),
+  label: text,
 });
 export const verificationLevelSchema = z.strictObject({
   id: z.enum(VERIFICATION_LEVELS),
@@ -404,6 +413,7 @@ export type Hazard = z.output<typeof hazardSchema>;
 export type Regulation = z.output<typeof regulationSchema>;
 export type SeverityEntry = z.output<typeof severitySchema>;
 export type VerificationLevelEntry = z.output<typeof verificationLevelSchema>;
+export type CategoryEntry = z.output<typeof categorySchema>;
 
 /** Every collection, its schema and where its files live (relative to the data directory). */
 export const COLLECTIONS = {
@@ -418,10 +428,11 @@ export const COLLECTIONS = {
   corrections: { schema: correctionSchema, pattern: 'corrections.yaml' },
   severities: { schema: severitySchema, pattern: 'severities.yaml' },
   'verification-levels': { schema: verificationLevelSchema, pattern: 'verification-levels.yaml' },
+  categories: { schema: categorySchema, pattern: 'categories.yaml' },
 } as const;
 
 /** Collections stored as one YAML list in a single file. */
-export const LIST_COLLECTIONS = new Set<CollectionName>(['hazards', 'regulations', 'corrections', 'severities', 'verification-levels']);
+export const LIST_COLLECTIONS = new Set<CollectionName>(['hazards', 'regulations', 'corrections', 'severities', 'verification-levels', 'categories']);
 /** Collections stored as Markdown with YAML front matter. */
 export const MARKDOWN_COLLECTIONS = new Set<CollectionName>(['reports', 'responses']);
 export type CollectionName = keyof typeof COLLECTIONS;

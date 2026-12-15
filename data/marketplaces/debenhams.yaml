@@ -9,4 +9,5 @@ listing_id:
   case: lower
   url_patterns:
     - '/product/[^/?#]*?_(?<id>[a-z0-9-]{6,30})(?:[/?#]|$)'
-notes: Debenhams now runs as an online marketplace. URL patterns not yet checked against a real reported listing.
+about: Debenhams now runs as an online marketplace.
+notes: URL patterns not yet checked against a real reported listing.

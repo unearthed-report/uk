@@ -1,0 +1,36 @@
+# Kinds of product (the category: field of a product), and what each is called on the site and in the
+# GitHub evidence form. Maintainers only. One entry for every category the schema allows, in the order
+# they're offered.
+
+- id: lamp
+  label: Lamp
+
+- id: light-fitting
+  label: Light fitting
+
+- id: charger
+  label: Charger
+
+- id: power-supply
+  label: Power supply
+
+- id: adaptor
+  label: Adaptor
+
+- id: extension-lead
+  label: Extension lead
+
+- id: heater
+  label: Heater
+
+- id: kitchen-appliance
+  label: Kitchen appliance
+
+- id: hair-and-beauty
+  label: Hair and beauty
+
+- id: power-tool
+  label: Power tool
+
+- id: other
+  label: Other

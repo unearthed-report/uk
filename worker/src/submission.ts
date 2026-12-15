@@ -10,11 +10,12 @@ import { photoFileName, productSlug, scaffold, slugify, type ScaffoldInput } fro
 import type { WorkerData } from '../../scripts/lib/worker-data.ts';
 import type { ProductMatch } from '../../src/lib/product-match.ts';
 import { youTube, youTubeId } from '../../src/lib/youtube.ts';
+import { MAX_PHOTOS } from '../../src/lib/photo-limits.ts';
 import { mdText } from './markdown.ts';
 import type { Session } from './tokens.ts';
 
 export const LIMITS = {
-  photos: 12,
+  photos: MAX_PHOTOS,
   /** Matches the validator's PHOTO_LIMITS.maxBytes. The browser shrinks photos well below this. */
   photoBytes: 1_000_000,
   /** The small copy kept in git (512px; older ones 640px). */

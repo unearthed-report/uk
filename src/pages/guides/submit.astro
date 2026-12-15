@@ -3,6 +3,7 @@ import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import AlreadyReported from '../../components/AlreadyReported.astro';
 import { paths } from '../../lib/links';
+import { LICENCE } from '../../lib/licence';
 import { newIssueUrl, SITE } from '../../lib/site';
 
 const formUrl = newIssueUrl('submit-evidence.yml');
@@ -96,6 +97,6 @@ npm run dev                 # preview at http://localhost:4321`}</code></pre>
   <h2>Licence</h2>
   <p>
     By submitting, you confirm the photos are your own and agree to publish them, and your account, under{' '}
-    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, so campaigners, journalists and regulators can reuse them.
+    <a href={LICENCE.url}>{LICENCE.name}</a>, so campaigners, journalists and regulators can reuse them.
   </p>
 </Prose>

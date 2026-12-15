@@ -2,7 +2,7 @@
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
 import { MIN_PASSED_CHECKS } from '../../lib/schema';
-import { CHECK_CURRENT_DAYS } from '../../lib/model';
+import { CHECK_CURRENT_DAYS, CHECK_CURRENT_FOR } from '../../lib/check-age';
 import { PUBLISHED_LEVELS, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from '../../lib/format';
 ---
 
@@ -45,7 +45,7 @@ import { PUBLISHED_LEVELS, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from '..
     <li>never say a product is safe. They show that one buyer’s unit passed the checks listed, on the date given. Another unit, or the next batch, may not;</li>
     <li>go in their own <a href={paths.checked()}>Checked</a> section, and are left out of every count of problems, marketplaces and sellers;</li>
     <li>don’t name the seller;</li>
-    <li>are shown as over a year old once the latest check is more than {CHECK_CURRENT_DAYS} days old.</li>
+    <li>are shown as over {CHECK_CURRENT_FOR} old once the latest check is more than {CHECK_CURRENT_DAYS} days old.</li>
   </ul>
   <p>
     When a reported listing is later checked with no problems found, it is shown as <strong>fixed since</strong> that date. Its earlier reports, and the
