@@ -194,7 +194,7 @@ export function issueForms(marketplaces: Entry<Marketplace>[], hazards: Entry<Ha
       {
         type: 'markdown',
         attributes: {
-          value: 'Your response will be published in full and unedited next to the report. This form is public. If you prefer, use the email address on the right-of-reply page of the site.',
+          value: 'Your response will be published in full and unedited next to the report. This form is public, and it is the way to respond: we don’t act on responses sent by email.',
         },
       },
       { type: 'input', id: 'about', attributes: { label: 'Which product or listing is this about?', description: 'A link to the page on the site is enough.' }, validations: { required: true } },
