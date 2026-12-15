@@ -23,6 +23,8 @@ const dataDir = path.resolve(process.env.DATA_DIR || 'data');
 // The test shop's pages (src/lib/test-shop.ts) and the products and sellers merged from it
 // (src/lib/test-shop-data.ts) stay out of the sitemap.
 const testPages = ['/test-products/', ...testShopPagePaths(testShopIds(loadRawData(dataDir).data))];
+// Pages marked noindex stay out of the sitemap too.
+const noindexPages = ['/search/', '/alerts/'];
 
 export default defineConfig({
   site,
@@ -32,7 +34,7 @@ export default defineConfig({
   // Listen on IPv4 localhost: the dev container's port forwarding connects to 127.0.0.1, and
   // Node otherwise may bind only to IPv6 ::1, which shows up as ERR_EMPTY_RESPONSE in the browser.
   server: { host: '127.0.0.1', port: 4321 },
-  integrations: [sitemap({ filter: (page) => !testPages.some((p) => page.includes(p)) }), pruneUnreferencedImages()],
+  integrations: [sitemap({ filter: (page) => ![...testPages, ...noindexPages].some((p) => page.includes(p)) }), pruneUnreferencedImages()],
   // Report and response bodies are contributors' words: Markdown only, no HTML, and only safe links
   // (src/lib/safe-markdown.ts).
   markdown: { processor: satteri({ mdastPlugins: [safeMarkdownPlugin] }) },
