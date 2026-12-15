@@ -23,7 +23,11 @@
 
   Email Routing's records exist.
 - **How changes land:**
-  - **Every change is a PR to `main`,** merged through the merge queue as a merge commit. Data and code go in separate PRs (the *Pull request scope* check enforces this). The user pushes branches; Claude opens PRs with `gh`.
+  - **Every change is a PR to `main`,** merged through the merge queue as a merge commit. Data and code go in separate PRs (the *Pull request scope* check enforces this). The user pushes branches; Claude opens PRs with `gh`. When the user asks Claude to open a PR from a cloud session, Claude pushes the branch itself.
+  - **What counts as data for that check** (scripts/lib/pr-scope.ts): reports, listings, products, sellers, responses and `corrections.yaml` only. Everything else in `data/` (hazards, regulations, marketplaces, severities, verification levels, categories) counts as site content and goes in the same PR as the code that reads it. So `corrections.yaml` never shares a PR with `hazards.yaml`.
+  - **Branch names must start with** `feature/`, `fix/`, `docs/`, `data/`, `infra/`, `ci/` or `chore/` (`branch_prefixes` in infra/envs/production.tfvars). GitHub refuses any other name.
+  - **In a cloud session, `gh` has no GraphQL:** `gh pr create` fails. Open PRs with `gh api repos/unearthed-report/uk/pulls -f title=… -f head=… -f base=main -F body=@file`.
+  - **Moving a change to a new branch:** apply its patch (`git show <commit> -- <file> | git apply`), never `git checkout <old commit> -- <file>`, which brings back the whole old file and silently undoes anything merged since.
   - **Open each PR against `main`, not on top of another unmerged branch.** CodeQL only scans PRs aimed at `main`. A retargeted PR stays BLOCKED until a new commit starts a scan.
   - **Commit messages and PR bodies** must not quote details of security problems that aren't fixed yet.
   - **`private/` is excluded from git; never commit it.**
@@ -33,6 +37,9 @@
 - Versions: Astro 7, Tailwind 4, Zod 4, Vitest 5, Playwright 1.65. TypeScript is pinned to 6.0.3 because `@astrojs/check` 0.9 doesn't support TS 7.
 - Astro 7's `astro preview` detaches into the background in non-interactive shells; use `npm run serve` (scripts/serve.ts) to serve `dist/` instead. Playwright uses it.
 - The container has no system fonts, so sharp can't render text; `npm run og:image` uses Playwright with inlined fonts.
+- **Formatting:** there's no Prettier config. Code uses single quotes and lines up to about 160 characters. Don't run Prettier with its defaults; for a new file, `npx prettier --single-quote --print-width 160`, and never reformat whole existing files.
+- **Where facts live:** facts several pages share come from `data/` (see CONTRIBUTING.md, "The data files"); limits the code enforces live in one constant each (src/lib/retention.ts, photo-limits.ts, check-age.ts, licence.ts) and pages word them from there. Don't type a number, date, phone number or official link into page copy if one of those already holds it.
+- **Keep sessions small:** one task per chat. Every step re-reads the whole conversation, so a long chat covering several jobs costs far more. Hand over with a line such as "follow-up to #143: …". Prefer a targeted search to reading a large file in full, and build and compare pages once, at the end.
 - **Work inside the dev container** ([.devcontainer/](.devcontainer/)), which provides Linux Node 24. On the WSL host, the only `npm` on PATH is the Windows install; don't use it (native modules like sharp break).
 - Decisions: scope = electrical products sold to UK buyers (lamps first); name = **Unearthed**; GitHub home = **github.com/unearthed-report/uk** (remote `origin`). Site: **https://unearthed.org.uk** on GitHub Pages, proxied/cached by Cloudflare (domain registered on Cloudflare). API Worker (worker/) on **https://api.unearthed.org.uk**. Both deployed by `.github/workflows/deploy.yml`. The user chose this over serving the site from the Worker (2026-12-07).
 - Web submission (2026-12-07): option B chosen: a Cloudflare Worker + GitHub App (sign in with GitHub, the App opens the PR; since 2026-12-08 the commit is the App's, signed by GitHub, with the user as Co-authored-by, because main requires signed commits). Code in [worker/](worker/), deployed by `.github/workflows/deploy.yml`; one-time setup in worker/README.md.
