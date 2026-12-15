@@ -18,7 +18,7 @@ interface Props {
 const { hazard, link = true, size = 'sm', reported = true } = Astro.props;
 const sev = hazard.data.severity;
 const styles = {
-  critical: 'bg-ink text-paper border-ink',
+  critical: 'bg-alert text-paper border-alert',
   serious: 'bg-hazard text-hazard-ink border-hazard-ink',
   compliance: 'bg-transparent text-ink border-line',
 }[sev];

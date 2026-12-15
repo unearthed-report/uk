@@ -5,7 +5,7 @@
 
 /*
  * Palette: off-white paper and near-black ink, one hazard accent (safety yellow + black) used
- * sparingly, and red reserved for "still on sale". Semantic tokens switch in dark mode.
+ * sparingly, and red reserved for "still on sale" and critical hazards. Semantic tokens switch in dark mode.
  * All text/background pairs below meet WCAG AA.
  */
 :root {
