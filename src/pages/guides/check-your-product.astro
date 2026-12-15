@@ -3,12 +3,14 @@ import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import AlreadyReported from '../../components/AlreadyReported.astro';
 import { paths } from '../../lib/links';
+import { OFFICIAL } from '../../lib/sources';
 ---
 
 <Prose
   eyebrow="Guides"
   title="Check your product"
   lede="These checks find the most common dangerous faults in cheap electricals bought online. Every one is done with the product unplugged."
+  sources={[OFFICIAL.electricalEquipment, OFFICIAL.plugsAndSockets]}
 >
   <AlreadyReported next="checks" />
 

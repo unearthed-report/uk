@@ -2,12 +2,14 @@
 import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import { paths } from '../../lib/links';
+import { OFFICIAL } from '../../lib/sources';
 ---
 
 <Prose
   eyebrow="Guides"
   title="Report it"
   lede="Marketplaces act faster when Trading Standards is involved. A reference number from them makes your report on Unearthed much stronger."
+  sources={[OFFICIAL.govukReporting, OFFICIAL.citizensAdvice, OFFICIAL.adviceDirectScotland]}
 >
   <h2>Report to Trading Standards</h2>
   <p>You don’t contact Trading Standards directly. You report through a consumer advice service, which passes your report on.</p>
