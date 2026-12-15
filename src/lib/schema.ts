@@ -321,6 +321,11 @@ export const hazardSchema = z.strictObject({
   found: text.optional(),
   /** The photos this finding needs: a row of the table in the evidence standard. */
   evidence_photos: text.optional(),
+  /**
+   * Questions people search for about this hazard, worded as they'd ask them, each with a short
+   * answer (light Markdown). Shown on the hazard's page under "Common questions".
+   */
+  questions: z.array(z.strictObject({ q: text, a: text })).default([]),
   regulations: z.array(slug).default([]),
 });
 

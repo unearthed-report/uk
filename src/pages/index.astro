@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard.astro';
 import Scoreboard from '../components/Scoreboard.astro';
 import { getModel } from '../lib/site-data';
 import { paths } from '../lib/links';
+import { siteJsonLd } from '../lib/json-ld';
 import type { ProductView } from '../lib/model';
 
 const model = await getModel();
@@ -24,6 +25,11 @@ const longest = publicProducts
 ---
 
 <Base title="Unearthed">
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={siteJsonLd('An independent, volunteer-run record of reportedly dangerous electrical products sold online to UK buyers, backed by buyers’ photos.')}
+  />
   <section class="grid items-end gap-8 pb-10 lg:grid-cols-[1.4fr_1fr]">
     <div>
       <p class="eyebrow mb-3">Reportedly dangerous electricals sold online to UK buyers</p>

@@ -38,6 +38,24 @@
     how: The plug opened, with the green-and-yellow wire fixed in the earth terminal; or a meter reading under 1 ohm from the earth pin to bare metal on the product.
   found: "Metal you can touch, no Class II symbol, no earth connection"
   evidence_photos: "The plug opened, showing the empty earth terminal; or the meter reading open circuit with one probe on the earth pin and one on bare metal. Both is best. Plus the rating label (no Class II symbol)."
+  questions:
+    - q: What happens if the earth wire isn't connected?
+      a: |
+        Usually nothing you'd notice: the product works normally, which is why a missing earth goes
+        unspotted. The danger comes with a fault inside. If a live wire comes loose or its insulation
+        wears through and touches the metal body, there is no earth to carry the fault current away,
+        so the fuse doesn't blow. The metal stays live, and the next person to touch it can get a
+        serious or fatal electric shock.
+    - q: Is a bare earth wire dangerous?
+      a: |
+        In a plug-in product, the earth wire in the flex should be covered in green-and-yellow
+        insulation right up to the plug's earth terminal, and held firmly in it. A bare, cut-back or
+        loose earth wire is a sign of poor wiring, and if it isn't fixed in the terminal the product
+        has no earth at all. Unplug it and stop using it.
+
+        In a home's fixed wiring, the earth inside twin-and-earth cable is bare, but it should be
+        covered with green-and-yellow sleeving wherever it leaves the cable. If you find one that
+        isn't, ask a registered electrician to look at it.
   regulations: [eesr-2016, bs-en-60598, gpsr-2005]
 
 - id: earth-continuity-fail
@@ -80,6 +98,18 @@
     how: The plug face, with a metal top (earth) pin.
   found: "Plastic earth pin on a metal product"
   evidence_photos: "The plug face, close up; the metal body; the rating label."
+  questions:
+    - q: Why do some plugs have a plastic earth pin?
+      a: |
+        Every UK plug needs an earth pin, because it's the pin that opens the shutters in the socket.
+        Double-insulated (Class II) products, marked with a "square inside a square", don't need an
+        earth, so their plugs may have a plastic (insulated) earth pin instead of a metal one.
+    - q: Is a plastic earth pin dangerous?
+      a: |
+        Not on a double-insulated product built for it. It is dangerous on a product with metal you
+        can touch and no Class II symbol: the plastic pin makes an earth connection impossible, so a
+        single fault inside can make the metal live, with no earth to blow the fuse. Unplug it, stop
+        using it, and report it.
   regulations: [plugs-sockets-1994, bs-1363, eesr-2016]
 
 - id: class-ii-not-double-insulated

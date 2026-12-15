@@ -10,6 +10,7 @@ import { SEVERITY_EXPLAINED, SEVERITY_LABEL } from '../../lib/format';
 import { paths } from '../../lib/links';
 import SourceNote from '../../components/SourceNote.astro';
 import { officialSource, sourceJsonLd } from '../../lib/sources';
+import { breadcrumbJsonLd } from '../../lib/json-ld';
 
 export async function getStaticPaths() {
   const model = await getModel();
@@ -24,6 +25,14 @@ const sources = h.regulations.map(officialSource);
 
 <Base title={h.data.title} description={h.data.summary}>
   {sources.length > 0 && <script slot="head" type="application/ld+json" set:html={sourceJsonLd({ title: h.data.title, path: `hazards/${h.id}/`, sources })} />}
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={breadcrumbJsonLd([
+      ['Hazards', 'hazards/'],
+      [h.data.title, `hazards/${h.id}/`],
+    ])}
+  />
   <article data-pagefind-body data-pagefind-meta="type:Hazard">
     <header class="mb-8 max-w-3xl">
       <p class="eyebrow mb-2"><a href={paths.hazards()} class="text-muted">Hazards</a> / {SEVERITY_LABEL[h.data.severity]}</p>
@@ -66,6 +75,21 @@ const sources = h.regulations.map(officialSource);
             <a href={paths.guide('submit')}>submit your evidence</a>.
           </p>
         </section>
+        {
+          h.data.questions.length > 0 && (
+            <section aria-labelledby="questions">
+              <h2 id="questions" class="display text-2xl font-bold">
+                Common questions
+              </h2>
+              {h.data.questions.map((x) => (
+                <div class="mt-5">
+                  <h3 class="text-lg font-bold">{x.q}</h3>
+                  <div class="prose mt-2" set:html={miniMarkdown(x.a)} />
+                </div>
+              ))}
+            </section>
+          )
+        }
       </div>
       {
         h.regulations.length > 0 && (

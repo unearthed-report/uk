@@ -212,7 +212,8 @@ listing pages need reading in a particular way (or it has an official API), add 
 `data/corrections.yaml`.
 
 Facts the site's pages share come from these files, not the page code: hazards' `found` and
-`evidence_photos` build the tables in the "Check your product" guide and the evidence standard;
+`evidence_photos` build the tables in the "Check your product" guide and the evidence standard; a hazard's
+`questions` (things people search for, with short answers) show on its page under "Common questions";
 `regulations.yaml` holds the laws, standards and advice services (with helpline numbers) that
 pages cite, each with a `checked` date shown as "last checked"; a marketplace's
 `buyer_protection` is named in the "Own one?" guide and on its page, its `about` sentence is

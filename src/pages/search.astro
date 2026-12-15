@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader.astro';
 import { url } from '../lib/links';
 ---
 
-<Base title="Search">
+<Base title="Search" noindex>
   <PageHeader eyebrow="Search" title="Search" lede="Search products, hazards and guides. Filter products by marketplace, hazard, category and status." />
   <div id="search" data-bundle={url('pagefind/')}></div>
   <noscript><p>Search needs JavaScript. You can browse all <a href={url('products/')}>products</a> instead.</p></noscript>
