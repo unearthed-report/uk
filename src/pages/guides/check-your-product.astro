@@ -40,7 +40,8 @@ const results = (await getModel()).hazards.filter((h) => h.data.found);
   <h2>1. Read the rating label</h2>
   <p>
     Find the label or moulded text with the voltage and wattage. Photograph it. Look for the <strong>Class II symbol</strong>: a square inside a square. It means
-    the product is double insulated and is designed to work safely without an earth.
+    the product is double insulated and is designed to work safely without an earth, even if it has metal parts. On a double-insulated product, a plastic earth
+    pin, an empty earth terminal or a two-wire flex is normal.
   </p>
   <p>
     <strong>No Class II symbol and metal you can touch?</strong> Then the product needs an earth, and the next steps matter.
@@ -59,7 +60,8 @@ const results = (await getModel()).hazards.filter((h) => h.data.found);
     <li>A UK plug should be marked <strong>BS 1363</strong> and carry an approval mark.</li>
     <li>The two lower pins (live and neutral) should have <strong>black insulating sleeves</strong> where they meet the plug body.</li>
     <li>
-      The top pin is earth. On a metal product it must be metal. A <strong>plastic earth pin</strong> is only allowed on double-insulated products. See{' '}
+      The top pin is earth. On a metal product without the Class II symbol it must be metal. A <strong>plastic earth pin</strong> is only allowed on
+      double-insulated products. See{' '}
       <a href={paths.hazard('insulated-earth-pin-on-class-i')}>plastic earth pin</a>.
     </li>
   </ul>
@@ -70,7 +72,11 @@ const results = (await getModel()).hazards.filter((h) => h.data.found);
     marked <strong>E</strong> or ⏚.
   </p>
   <ul>
-    <li><strong>Is a green-and-yellow wire attached to the earth terminal?</strong> On many dangerous lamps it is empty, or the flex has only two wires.</li>
+    <li>
+      <strong>Is a green-and-yellow wire attached to the earth terminal?</strong> On many dangerous lamps it is empty, or the flex has only two wires.
+      That’s only a fault if the product needs an earth (step 1); on a double-insulated product it’s normal. An earth wire being there doesn’t prove the
+      product is Class I either: a few double-insulated products connect one for a non-safety reason.
+    </li>
     <li>Is there a fuse, and what rating is printed on it? A lamp normally needs a 3 A fuse.</li>
     <li>Is the flex clamped by a cord grip where it enters the plug?</li>
   </ul>
