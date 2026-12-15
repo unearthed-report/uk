@@ -377,8 +377,9 @@
     On a product with a basic safety defect, the mark misleads buyers into trusting it.
   how_to_check: |
     - Photograph the marking and the rating label.
-    - Note any badly formed marks (for example the "China Export" look-alike with the letters
-      squeezed together).
+    - Note any badly formed marks, for example with the letters squeezed together or out of
+      proportion. These are sometimes said to be a "China Export" mark, but no such mark exists:
+      a badly formed CE mark is simply not a valid one.
   regulations: [eesr-2016]
 
 - id: no-safety-instructions

@@ -12,4 +12,7 @@ listing_id:
     - '[?&]item=(?<id>\d{9,15})'
   canonical_url: https://www.ebay.co.uk/itm/{id}
 report_safety:
-  how: Use "Report this item" on the listing page and choose the product safety option. Keep screenshots of every reply.
+  how: >-
+    On the listing, select the question mark icon (three dots on mobile), then under "Report
+    content" choose "Submit report". Report the listing and say the product is unsafe. Keep
+    screenshots of every reply.
