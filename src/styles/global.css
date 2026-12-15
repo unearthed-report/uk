@@ -6,6 +6,7 @@
 /*
  * Palette: off-white paper and near-black ink, one hazard accent (safety yellow + black) used
  * sparingly, and red reserved for "still on sale" and critical hazards. Semantic tokens switch in dark mode.
+ * Severity tokens (--critical, --serious) alias these, so a severity can get its own colour here alone.
  * All text/background pairs below meet WCAG AA.
  */
 :root {
@@ -45,6 +46,14 @@
   color-scheme: dark;
 }
 
+/* Hazard severity badges (HazardBadge.astro). Follow the theme through the tokens they alias. */
+:root {
+  --critical: var(--alert);
+  --critical-ink: var(--paper);
+  --serious: var(--hazard);
+  --serious-ink: var(--hazard-ink);
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -59,6 +68,10 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-link: var(--link);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+  --color-serious: var(--serious);
+  --color-serious-ink: var(--serious-ink);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Oswald Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
@@ -114,6 +127,13 @@
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--muted);
+  }
+  /* Small dark label over a photo or beside a heading: "Photo needed", "Found in 3 reports". Size and position stay at the call site. */
+  .tag-ink {
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
   }
   .card {
     background: var(--surface);
