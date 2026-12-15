@@ -1,6 +1,8 @@
 ---
 import Base from './Base.astro';
 import PageHeader from '../components/PageHeader.astro';
+import SourceNote from '../components/SourceNote.astro';
+import { sourceJsonLd, type OfficialSource } from '../lib/sources';
 
 interface Props {
   title: string;
@@ -9,13 +11,22 @@ interface Props {
   description?: string;
   /** Index this page in search. */
   searchable?: boolean;
+  /**
+   * For a page that summarises official sources: names them at the top (SourceNote) and in
+   * JSON-LD. Leave out for Unearthed's own rules and records, which this site is the source for.
+   */
+  sources?: OfficialSource[];
 }
-const { title, eyebrow, lede, description, searchable = true } = Astro.props;
+const { title, eyebrow, lede, description, searchable = true, sources } = Astro.props;
+const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/?$/, '/'), '');
 ---
 
 <Base title={title} description={description ?? lede}>
+  {sources && <script slot="head" type="application/ld+json" set:html={sourceJsonLd({ title, path, sources })} />}
+  <slot name="head" slot="head" />
   <article data-pagefind-body={searchable ? '' : undefined} data-pagefind-meta={searchable ? 'type:Guide' : undefined}>
     <PageHeader eyebrow={eyebrow} title={title} lede={lede} />
+    {sources && <SourceNote sources={sources} class="mb-8" />}
     <div class="prose">
       <slot />
     </div>

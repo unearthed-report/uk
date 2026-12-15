@@ -8,6 +8,8 @@ import type { HazardView } from '../../lib/model';
 import { miniMarkdown } from '../../lib/md';
 import { SEVERITY_EXPLAINED, SEVERITY_LABEL } from '../../lib/format';
 import { paths } from '../../lib/links';
+import SourceNote from '../../components/SourceNote.astro';
+import { regulationSources, sourceJsonLd } from '../../lib/sources';
 
 export async function getStaticPaths() {
   const model = await getModel();
@@ -17,9 +19,11 @@ interface Props {
   h: HazardView;
 }
 const { h } = Astro.props;
+const sources = regulationSources(h.regulations);
 ---
 
 <Base title={h.data.title} description={h.data.summary}>
+  {sources.length > 0 && <script slot="head" type="application/ld+json" set:html={sourceJsonLd({ title: h.data.title, path: `hazards/${h.id}/`, sources })} />}
   <article data-pagefind-body data-pagefind-meta="type:Hazard">
     <header class="mb-8 max-w-3xl">
       <p class="eyebrow mb-2"><a href={paths.hazards()} class="text-muted">Hazards</a> / {SEVERITY_LABEL[h.data.severity]}</p>
@@ -30,6 +34,7 @@ const { h } = Astro.props;
         {SEVERITY_EXPLAINED[h.data.severity]}
       </p>
     </header>
+    {sources.length > 0 && <SourceNote sources={sources} class="mb-8" />}
 
     <div class="grid gap-10 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-10">

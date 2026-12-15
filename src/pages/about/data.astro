@@ -2,7 +2,27 @@
 import Prose from '../../layouts/Prose.astro';
 import { COLLECTIONS } from '../../lib/schema';
 import { apiSchemas } from '../../lib/api';
-import { url } from '../../lib/links';
+import { absoluteUrl, paths, url } from '../../lib/links';
+
+// Unearthed is the original source for this data: say so for machines too.
+const dataset = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'Unearthed: buyer reports of electrical products sold online to UK buyers',
+  description:
+    'Photo-backed reports from buyers of electrical products sold to UK buyers through online marketplaces, the listings and sellers named, and checks of how long each listing stayed on sale after being reported. Each report is a buyer’s own account, looked over by a maintainer; it is not an official finding that a product is unsafe.',
+  url: absoluteUrl('about/data/'),
+  creator: { '@type': 'Organization', name: 'Unearthed', url: absoluteUrl('') },
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+  isAccessibleForFree: true,
+  inLanguage: 'en-GB',
+  spatialCoverage: 'United Kingdom',
+  distribution: [
+    { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: absoluteUrl('downloads/unearthed.csv') },
+    { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: absoluteUrl('api/v1/products.json') },
+    { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: absoluteUrl('api/v1/listings.json') },
+  ],
+}).replace(/</g, '\\u003c');
 
 const endpoints: [string, string][] = [
   ['stats', 'Site-wide totals.'],
@@ -17,6 +37,14 @@ const endpoints: [string, string][] = [
 ---
 
 <Prose eyebrow="About" title="Open data and API" lede="Everything on Unearthed is available as static JSON and CSV, free to reuse under CC BY 4.0. Credit “Unearthed” and link back.">
+  <script slot="head" type="application/ld+json" set:html={dataset} />
+  <h2>What this data is</h2>
+  <p>
+    Unearthed is the original source for these records: what buyers reported, the evidence they sent, who they told, and when each listing was checked. Each
+    report is a buyer’s own account, looked over by a maintainer. It isn’t an official finding that a product is unsafe. The hazard and law text in the
+    <code>hazards</code> endpoint summarises official sources: cite those for the law. See <a href={`${paths.about()}#sources`}>what Unearthed is a source for</a>.
+  </p>
+
   <h2>Downloads</h2>
   <ul>
     <li><a href={url('downloads/unearthed.csv')}>unearthed.csv</a>: one row per listing, for spreadsheets.</li>

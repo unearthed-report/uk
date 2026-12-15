@@ -2,9 +2,15 @@
 import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import { paths } from '../../lib/links';
+import { OFFICIAL } from '../../lib/sources';
 ---
 
-<Prose eyebrow="Guides" title="Own one?" lede="If you have a product listed on Unearthed, or one that fails the checks, here is what to do.">
+<Prose
+  eyebrow="Guides"
+  title="Own one?"
+  lede="If you have a product listed on Unearthed, or one that fails the checks, here is what to do."
+  sources={[OFFICIAL.consumerRightsAct, OFFICIAL.consumerCreditS75]}
+>
   <Callout tone="danger" title="Stop using it now">
     <p>Unplug it and don’t use it again, even “just for now”. A fault inside can make a product with no earth live without warning.</p>
   </Callout>
@@ -38,7 +44,7 @@ import { paths } from '../../lib/links';
     </li>
     <li>
       If you paid by <strong>debit or credit card</strong>, ask your bank for a <strong>chargeback</strong>. If you paid by credit card and the item cost over £100 (up to £30,000),
-      you can also claim under <strong>section 75</strong> of the Consumer Credit Act 1974.
+      you can also claim under <a href={OFFICIAL.consumerCreditS75.url}><strong>section 75</strong> of the Consumer Credit Act 1974</a>.
     </li>
     <li>If you paid with PayPal, open a dispute through PayPal.</li>
   </ul>
