@@ -46,7 +46,7 @@ export function replyText(env: Env): string {
   return [
     'Thank you for your email. A person reads this inbox, though a reply may take a while.',
     '',
-    'This address is for questions about Unearthed itself. We don’t act on emails about a product, listing, seller or report. Please use the public forms instead, so every request and what we did about it is on the record:',
+    'This address is for questions about Unearthed itself. We don’t act on emails about a product, listing, seller or report. Please use the public forms instead, so every request and what we did about it are on the record:',
     '',
     `- To correct something, complain, or ask for something to be removed: ${repo}/issues/new?template=correction.yml`,
     `- If you’re named on the site and want to respond: ${repo}/issues/new?template=right-of-reply.yml`,
