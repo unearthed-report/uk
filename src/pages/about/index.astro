@@ -1,6 +1,13 @@
 ---
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
+import { LICENCE } from '../../lib/licence';
+import { getModel } from '../../lib/site-data';
+import { miniMarkdown } from '../../lib/md';
+import { formatChecked } from '../../lib/sources';
+
+// Where the law stands: data/regulations.yaml, so this page changes when that entry does.
+const pram = (await getModel()).regulations.find((r) => r.id === 'pram-2025')!.data;
 ---
 
 <Prose
@@ -18,10 +25,10 @@ import { paths } from '../../lib/links';
     listing and seller, what is wrong with it, who was told, what they said, and how long it stayed on sale afterwards.
   </p>
   <p>
-    The law is catching up. The <a href="https://www.legislation.gov.uk/ukpga/2025/20">Product Regulation and Metrology Act 2025</a> lets the government put
-    safety duties on online marketplaces, but as of December 2026 those duties are not yet in force. A clear public record helps campaigners, journalists, MPs and
-    regulators see the scale of the problem.
+    The law is catching up, through the <a href={pram.url}>{pram.title}</a> (last checked {formatChecked(pram.checked)}):
   </p>
+  <Fragment set:html={miniMarkdown(pram.summary)} />
+  <p>A clear public record helps campaigners, journalists, MPs and regulators see the scale of the problem.</p>
 
   <h2>Principles</h2>
   <ul>
@@ -30,7 +37,7 @@ import { paths } from '../../lib/links';
     <li><strong>Right of reply.</strong> Sellers and marketplaces can respond, and their response is published in full. Mistakes are corrected in public.</li>
     <li><strong>Privacy by default.</strong> No tracking. Photo metadata is stripped. Contributors can stay anonymous.</li>
     <li><strong>Safe testing only.</strong> We only publish checks done with the product unplugged.</li>
-    <li><strong>Open data.</strong> Everything is available as JSON and CSV under CC BY 4.0.</li>
+    <li><strong>Open data.</strong> Everything is available as JSON and CSV under {LICENCE.name}.</li>
   </ul>
 
   <h2 id="sources">What Unearthed is a source for</h2>

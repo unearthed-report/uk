@@ -7,6 +7,7 @@
  * the submission until its pull request opens.
  */
 import { listingAnchor } from '../lib/already-reported';
+import { MAX_EDGE, MAX_PHOTOS } from '../lib/photo-limits';
 import { youTubeId } from '../lib/youtube';
 import { guessCategory, guessModelCodes, shortTitle } from '../../scripts/lib/listing-page';
 import { findProductMatches, withSimilar, type ProductCandidate } from '../lib/product-match';
@@ -19,8 +20,6 @@ const ROUTE_KEY = 'unearthed-route';
 /** A product handed over by its page ("Bought this?", `#product=`): the report goes to it. Kept through sign-in. */
 const PRODUCT_KEY = 'unearthed-product';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_PHOTOS = 12;
-const MAX_EDGE = 2000;
 const MAX_BYTES = 950_000;
 /** Matches PREVIEW in scripts/lib/photo-store.ts. */
 const PREVIEW_EDGE = 512;
@@ -32,6 +31,9 @@ interface Options {
   hazards: { value: string; label: string; check?: string }[];
   /** Ticks needed for a "no problems found" report. */
   minPassed: number;
+  /** Where to find a seller's ID, by marketplace id; `sellerIdHint` when a marketplace has none. */
+  sellerIdHints: Record<string, string>;
+  sellerIdHint: string;
 }
 interface Photo {
   id: number;
@@ -89,7 +91,7 @@ function draw(bitmap: ImageBitmap, scale: number): HTMLCanvasElement {
   return canvas;
 }
 
-/** Upright, at most 2000px, JPEG under ~1 MB, no metadata; plus a 512px preview. */
+/** Upright, at most MAX_EDGE px, JPEG under ~1 MB, no metadata; plus a 512px preview. */
 async function compress(file: File): Promise<{ full: Blob; preview: Blob }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const longest = Math.max(bitmap.width, bitmap.height);
@@ -239,6 +241,7 @@ export function startSubmitForm() {
       setIfEmpty('title', d.title);
       setIfEmpty('sellerName', d.sellerName);
       setIfEmpty('sellerId', d.sellerId);
+      $(form, '[data-slot="seller-id-hint"]')!.textContent = options.sellerIdHints[data.marketplace] ?? options.sellerIdHint;
       setIfEmpty('soldBy', d.soldBy);
       setIfEmpty('fulfilledBy', d.fulfilledBy);
       setIfEmpty('priceGbp', d.priceGbp);

@@ -20,10 +20,12 @@ import {
   type SeverityEntry,
   type Verification,
   type VerificationLevelEntry,
+  type CategoryEntry,
   SEVERITIES,
   VERIFICATION_LEVELS,
 } from './schema.ts';
 import { youTube, youTubeId } from './youtube.ts';
+import { CHECK_CURRENT_DAYS } from './check-age.ts';
 import { listingMetrics, minDate, median, type ListingMetrics, daysBetween } from './metrics.ts';
 
 export interface Entry<T> {
@@ -43,9 +45,10 @@ export interface ParsedData {
   regulations: Entry<Regulation>[];
   responses: Entry<Response>[];
   corrections: Entry<Correction>[];
-  /** Labels and explanations: read by src/lib/format.ts, not the model. */
+  /** Labels and explanations: read by src/lib/format.ts (via levels.ts), not the model. */
   severities: Entry<SeverityEntry>[];
   'verification-levels': Entry<VerificationLevelEntry>[];
+  categories: Entry<CategoryEntry>[];
 }
 
 export interface ModelOptions {
@@ -312,8 +315,8 @@ export interface Model {
   };
 }
 
-/** A "no problems found" check counts as current for this long; after that it shows its age. */
-export const CHECK_CURRENT_DAYS = 365;
+/** A "no problems found" check counts as current for this long (src/lib/check-age.ts). */
+export { CHECK_CURRENT_DAYS };
 
 export const severityRank = (s: Severity) => SEVERITIES.indexOf(s);
 export const verificationRank = (v: Verification) => VERIFICATION_LEVELS.indexOf(v);

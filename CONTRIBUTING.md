@@ -208,15 +208,20 @@ listing pages need reading in a particular way (or it has an official API), add 
 [scripts/lib/marketplaces/README.md](scripts/lib/marketplaces/README.md).
 
 **Maintainers only:** `data/hazards.yaml`, `data/regulations.yaml`, `data/severities.yaml`,
-`data/verification-levels.yaml`, `data/responses/*.md` (right of reply) and `data/corrections.yaml`.
+`data/verification-levels.yaml`, `data/categories.yaml`, `data/responses/*.md` (right of reply) and
+`data/corrections.yaml`.
 
 Facts the site's pages share come from these files, not the page code: hazards' `found` and
 `evidence_photos` build the tables in the "Check your product" guide and the evidence standard;
 `regulations.yaml` holds the laws, standards and advice services (with helpline numbers) that
 pages cite, each with a `checked` date shown as "last checked"; a marketplace's
-`buyer_protection` is named in the "Own one?" guide and on its page. After checking a source,
-update its `checked` date. (How long the API Worker keeps things is code, not data:
-src/lib/retention.ts, which the privacy page reads.)
+`buyer_protection` is named in the "Own one?" guide and on its page, its `about` sentence is
+shown under its name, and its `seller_id_hint` on the online form; its `notes` are for maintainers
+and never shown. Category labels (site and GitHub form) come from `categories.yaml`. After checking a source,
+update its `checked` date. (Limits the code enforces stay in code, and pages word them from
+there: how long the API Worker keeps things in src/lib/retention.ts, photo limits in
+src/lib/photo-limits.ts, how long a check stays current in src/lib/check-age.ts, and the licence
+in src/lib/licence.ts.)
 
 `draft: true` on a product, listing or report keeps it off the live site whatever its
 verification. The dev server shows drafts.

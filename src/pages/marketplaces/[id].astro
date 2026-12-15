@@ -31,7 +31,7 @@ const fba = m.listings.filter((l) => l.data.fulfilled_by === 'marketplace').leng
   <PageHeader eyebrow={`Marketplaces / ${m.data.type === 'marketplace' ? 'Online marketplace' : 'Retailer'}`} title={m.data.name}>
     <p class="mt-3 text-muted">
       <a href={m.data.homepage} rel="nofollow noopener">{new URL(m.data.homepage).hostname}</a>
-      {m.data.notes && <> · {m.data.notes}</>}
+      {m.data.about && <> · {m.data.about}</>}
     </p>
   </PageHeader>
   <EvidenceNote class="mb-6" />

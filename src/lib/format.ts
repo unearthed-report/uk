@@ -1,4 +1,4 @@
-import type { Action, Category } from './schema.ts';
+import type { Action } from './schema.ts';
 import type { ListingStatus } from './metrics.ts';
 import type { ProductStatus } from './model.ts';
 
@@ -10,22 +10,8 @@ export const formatLongDate = (d: string) => longDateFmt.format(new Date(`${d}T0
 export const formatGbp = (n: number) => `£${n.toFixed(2)}`;
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
-export const CATEGORY_LABEL: Record<Category, string> = {
-  lamp: 'Lamp',
-  'light-fitting': 'Light fitting',
-  charger: 'Charger',
-  'power-supply': 'Power supply',
-  adaptor: 'Adaptor',
-  'extension-lead': 'Extension lead',
-  heater: 'Heater',
-  'kitchen-appliance': 'Kitchen appliance',
-  'hair-and-beauty': 'Hair and beauty',
-  'power-tool': 'Power tool',
-  other: 'Other',
-};
-
-// Severity and verification wording lives in data/ (severities.yaml, verification-levels.yaml).
-export { PUBLISHED_LEVELS, SEVERITY_EXPLAINED, SEVERITY_LABEL, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from './levels.ts';
+// Severity, verification and category wording lives in data/ (severities.yaml, verification-levels.yaml, categories.yaml).
+export { CATEGORY_LABEL, PUBLISHED_LEVELS, SEVERITY_EXPLAINED, SEVERITY_LABEL, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from './levels.ts';
 
 export const LISTING_STATUS_LABEL: Record<ListingStatus, string> = {
   live: 'On sale',

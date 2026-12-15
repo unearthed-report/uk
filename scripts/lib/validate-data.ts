@@ -9,6 +9,7 @@ import sharp, { type Metadata } from 'sharp';
 import exifr from 'exifr';
 import type { z } from 'zod';
 import {
+  CATEGORIES,
   COLLECTIONS,
   LIST_COLLECTIONS,
   MARKDOWN_COLLECTIONS,
@@ -159,7 +160,7 @@ export async function validateData(dataDir: string, opts: ValidateOptions = {}):
     if (!SLUG_RE.test(m.id)) add('error', fileOf(m), 'file name must be lower-case words joined by hyphens, e.g. amazon-uk.yaml');
   }
 
-  for (const coll of ['hazards', 'regulations', 'corrections', 'severities', 'verification-levels'] as const) {
+  for (const coll of ['hazards', 'regulations', 'corrections', 'severities', 'verification-levels', 'categories'] as const) {
     const seen = new Set<string>();
     for (const e of raw[coll]) {
       if (seen.has(e.id)) add('error', fileOf(e), `duplicate id "${e.id}"`);
@@ -170,6 +171,7 @@ export async function validateData(dataDir: string, opts: ValidateOptions = {}):
   for (const [coll, levels] of [
     ['severities', SEVERITIES],
     ['verification-levels', VERIFICATION_LEVELS],
+    ['categories', CATEGORIES],
   ] as const) {
     const have = new Set(raw[coll].map((e) => e.id));
     const missing = levels.filter((l) => !have.has(l));
@@ -547,5 +549,6 @@ function emptyParsed(): ParsedData {
     corrections: [],
     severities: [],
     'verification-levels': [],
+    categories: [],
   };
 }

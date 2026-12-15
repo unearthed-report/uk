@@ -43,6 +43,7 @@ async function load(): Promise<Loaded> {
     'corrections',
     'severities',
     'verification-levels',
+    'categories',
   ] as const;
   const loaded = await Promise.all(names.map((n) => getCollection(n)));
   const input = Object.fromEntries(

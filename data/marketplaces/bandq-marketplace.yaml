@@ -8,6 +8,5 @@ listing_id:
   pattern: '^\d{6,14}$'
   url_patterns:
     - '/(?<id>\d{6,14})_BQ\.prd'
-notes: >-
-  Covers items sold through B&Q's marketplace on diy.com. URL patterns not yet checked against a
-  real reported listing.
+about: Covers items sold through B&Q's marketplace on diy.com.
+notes: URL patterns not yet checked against a real reported listing.

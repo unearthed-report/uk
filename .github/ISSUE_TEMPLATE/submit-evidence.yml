@@ -61,17 +61,17 @@ body:
     attributes:
       label: What kind of product is it?
       options:
-        - lamp
-        - light-fitting
-        - charger
-        - power-supply
-        - adaptor
-        - extension-lead
-        - heater
-        - kitchen-appliance
-        - hair-and-beauty
-        - power-tool
-        - other
+        - Lamp
+        - Light fitting
+        - Charger
+        - Power supply
+        - Adaptor
+        - Extension lead
+        - Heater
+        - Kitchen appliance
+        - Hair and beauty
+        - Power tool
+        - Other
     validations:
       required: true
   - type: dropdown

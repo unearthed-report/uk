@@ -8,6 +8,7 @@
  */
 import { checkListingLink, githubFormLink, submitLinkFor, type CheckResult, type ListingIndex } from '../lib/already-reported';
 import type { ProductCandidate } from '../lib/product-match';
+import { CHECK_CURRENT_FOR } from '../lib/check-age';
 
 interface PendingSubmission {
   id: string;
@@ -142,7 +143,7 @@ function setUp(root: HTMLElement) {
         el(
           'p',
           {},
-          el('strong', { textContent: c.current ? 'Checked: no problems found.' : 'Checked over a year ago: no problems found then.' }),
+          el('strong', { textContent: c.current ? 'Checked: no problems found.' : `Checked over ${CHECK_CURRENT_FOR} ago: no problems found then.` }),
           ` A buyer checked ${what} (“${r.entry.name}”) on ${date(c.date)} and found nothing wrong. That’s not a safety certificate: sellers can change what they ship.`,
         ),
         el(

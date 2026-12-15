@@ -9,6 +9,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import Callout from '../../components/Callout.astro';
 import { getModel } from '../../lib/site-data';
 import { paths } from '../../lib/links';
+import { CHECK_CURRENT_FOR } from '../../lib/check-age';
 import { formatDate } from '../../lib/format';
 import { listingAnchor } from '../../lib/already-reported';
 import { latestCheck, listingName } from '../../lib/product-page';
@@ -30,7 +31,7 @@ const fixed = model.listings.filter((l) => l.public && l.fixedSince).sort((a, b)
     <Callout title="This is not a list of safe products">
       <p>
         “No problems found” means the checks shown on each page found nothing wrong, on that date, on that listing. It is not a safety test or a certificate.
-        Marketplace listings change: the same listing can ship something different next month. A check counts as current for a year.
+        Marketplace listings change: the same listing can ship something different next month. A check counts as current for {CHECK_CURRENT_FOR}.
         <a href={paths.about('methodology')}>How checks work</a>
       </p>
     </Callout>

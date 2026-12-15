@@ -11,6 +11,7 @@ listing_id:
   url_patterns:
     - '/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN|o/ASIN)/(?<id>[A-Z0-9]{10})(?:[/?#]|$)'
   canonical_url: https://www.amazon.co.uk/dp/{id}
+seller_id_hint: The part after “seller=” in the seller’s page address.
 report_safety:
   how: >-
     Signed in, use "Report an issue with this product" on the product page. Amazon has also told

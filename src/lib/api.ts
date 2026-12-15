@@ -22,11 +22,8 @@ import {
 } from './schema.ts';
 
 export const API_VERSION = 'v1';
-export const LICENCE = {
-  name: 'CC BY 4.0',
-  url: 'https://creativecommons.org/licenses/by/4.0/',
-  attribution: 'Unearthed',
-} as const;
+import { LICENCE } from './licence.ts';
+export { LICENCE };
 
 export interface ApiContext {
   generated: string;
@@ -232,7 +229,7 @@ export type ApiName = keyof typeof apiSchemas;
 const nul = <T>(v: T | undefined): T | null => (v === undefined ? null : v);
 
 function head(ctx: ApiContext) {
-  return { api_version: API_VERSION, generated: ctx.generated, licence: { ...LICENCE } } as const;
+  return { api_version: API_VERSION, generated: ctx.generated, licence: { name: LICENCE.name, url: LICENCE.url, attribution: LICENCE.attribution } } as const;
 }
 
 export function productSummary(p: ProductView, ctx: ApiContext): z.infer<typeof productSummaryOut> {

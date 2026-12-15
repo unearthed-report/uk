@@ -1,11 +1,12 @@
 import fs from 'node:fs';
+import { MAX_EDGE } from '../../src/lib/photo-limits.ts';
 import path from 'node:path';
 import sharp from 'sharp';
 
-export const NORMALISED = { maxEdge: 2000, quality: 82 };
+export const NORMALISED = { maxEdge: MAX_EDGE, quality: 82 };
 
 /**
- * Rotate upright, shrink to at most 2000px, re-encode as JPEG and drop ALL metadata
+ * Rotate upright, shrink to at most MAX_EDGE px, re-encode as JPEG and drop ALL metadata
  * (EXIF, GPS, XMP, IPTC, comments). sharp strips metadata unless told to keep it.
  */
 export async function normaliseImage(input: Buffer): Promise<Buffer> {
