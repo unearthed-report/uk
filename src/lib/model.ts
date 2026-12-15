@@ -17,7 +17,9 @@ import {
   type Response,
   type Seller,
   type Severity,
+  type SeverityEntry,
   type Verification,
+  type VerificationLevelEntry,
   SEVERITIES,
   VERIFICATION_LEVELS,
 } from './schema.ts';
@@ -41,6 +43,9 @@ export interface ParsedData {
   regulations: Entry<Regulation>[];
   responses: Entry<Response>[];
   corrections: Entry<Correction>[];
+  /** Labels and explanations: read by src/lib/format.ts, not the model. */
+  severities: Entry<SeverityEntry>[];
+  'verification-levels': Entry<VerificationLevelEntry>[];
 }
 
 export interface ModelOptions {

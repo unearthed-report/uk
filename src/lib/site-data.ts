@@ -31,7 +31,19 @@ function build(input: ParsedData): Model {
 }
 
 async function load(): Promise<Loaded> {
-  const names = ['marketplaces', 'sellers', 'listings', 'products', 'reports', 'hazards', 'regulations', 'responses', 'corrections'] as const;
+  const names = [
+    'marketplaces',
+    'sellers',
+    'listings',
+    'products',
+    'reports',
+    'hazards',
+    'regulations',
+    'responses',
+    'corrections',
+    'severities',
+    'verification-levels',
+  ] as const;
   const loaded = await Promise.all(names.map((n) => getCollection(n)));
   const input = Object.fromEntries(
     names.map((n, i) => [n, loaded[i]!.map((e: { id: string; data: unknown; body?: string }) => ({ id: e.id, data: e.data, body: e.body }))]),

@@ -1,9 +1,10 @@
 # Hazard taxonomy. Maintainers only: contributors pick codes from this list.
 #
-# severity:
-#   critical   - risk of electric shock or fire in normal use
-#   serious    - a safety defect that makes shock or fire more likely over time or with wear
-#   compliance - a legal requirement missed that hides who is responsible or misleads buyers
+# severity: critical, serious or compliance, as defined in severities.yaml.
+#
+# found: what a buyer finds, in a few words, for the results table in the "Check your product" guide.
+# evidence_photos: the photos the finding needs, for the table in the evidence standard. A hazard
+# without one of these is left out of that table.
 #
 # how_to_check must only describe checks done with the product UNPLUGGED, and must never ask
 # anyone to take apart more than the plug top and covers meant to be opened by the user.
@@ -35,6 +36,8 @@
   check:
     title: Earth wire connected to the earth pin
     how: The plug opened, with the green-and-yellow wire fixed in the earth terminal; or a meter reading under 1 ohm from the earth pin to bare metal on the product.
+  found: "Metal you can touch, no Class II symbol, no earth connection"
+  evidence_photos: "The plug opened, showing the empty earth terminal; or the meter reading open circuit with one probe on the earth pin and one on bare metal. Both is best. Plus the rating label (no Class II symbol)."
   regulations: [eesr-2016, bs-en-60598, gpsr-2005]
 
 - id: earth-continuity-fail
@@ -55,6 +58,7 @@
   check:
     title: Every metal part connected to earth
     how: 'A meter reading under 1 ohm from the earth pin to each separate metal part: base, stem, arm, shade.'
+  found: "Some metal parts earthed, others not"
   regulations: [eesr-2016, bs-en-60598, gpsr-2005]
 
 - id: insulated-earth-pin-on-class-i
@@ -74,6 +78,8 @@
   check:
     title: Metal earth pin
     how: The plug face, with a metal top (earth) pin.
+  found: "Plastic earth pin on a metal product"
+  evidence_photos: "The plug face, close up; the metal body; the rating label."
   regulations: [plugs-sockets-1994, bs-1363, eesr-2016]
 
 - id: class-ii-not-double-insulated
@@ -144,6 +150,7 @@
   check:
     title: Plug marked BS 1363
     how: '"BS 1363" and an approval mark on the plug, with no travel adaptor.'
+  found: "No BS 1363 marking, or a foreign plug with a travel adaptor"
   regulations: [plugs-sockets-1994, bs-1363]
 
 - id: fuse-missing-or-wrong
@@ -164,6 +171,8 @@
   check:
     title: Marked fuse fitted
     how: The fuse, with its rating printed on it (3 A for most lamps).
+  found: "No fuse, a dummy fuse, or 13 A on a lamp"
+  evidence_photos: "The fuse in place, with its printed rating readable."
   regulations: [plugs-sockets-1994, bs-1362]
 
 - id: pin-sleeves-missing
@@ -182,6 +191,7 @@
   check:
     title: Live and neutral pins sleeved
     how: The pins from the side, each half covered by insulation nearest the plug body.
+  found: "Live and neutral pins without black sleeves"
   regulations: [plugs-sockets-1994, bs-1363]
 
 - id: live-parts-accessible
@@ -232,6 +242,8 @@
   check:
     title: Switch in the live, screw thread on neutral
     how: Meter readings showing no connection from the live pin to the lampholder with the switch off and, on a screw-in lampholder, the neutral pin connected to the thread.
+  found: "Lampholder live with the switch off, or the screw thread on live"
+  evidence_photos: "Each meter reading with the probes, the switch and the display in shot: the live pin to the lampholder with the switch off, and on a screw-in lampholder, which pin connects to the thread."
   regulations: [eesr-2016, gpsr-2005, bs-en-60598]
 
 - id: no-cord-anchorage
@@ -312,6 +324,8 @@
   check:
     title: Parts rated for UK mains
     how: The voltage marked on the lampholder, the switch and any bulb supplied, each 230 V or more.
+  found: "Lampholder, switch or bulb marked 110 V to 125 V"
+  evidence_photos: "Each voltage marking close up and readable: lampholder, switch, any bulb supplied."
   regulations: [eesr-2016, bs-en-60598]
 
 - id: overheating
@@ -341,6 +355,8 @@
   check:
     title: UK importer or manufacturer named
     how: A business name and full postal address on the product, its label or the box.
+  found: "No importer name and address"
+  evidence_photos: "Every label, the box (all sides) and the instructions."
   regulations: [eesr-2016, gpsr-2005]
 
 - id: rating-label-missing
@@ -366,6 +382,8 @@
   check:
     title: Rating label with voltage and maximum bulb wattage
     how: A label or moulded text giving the rated voltage, the model or type number and, for a lamp, the maximum bulb wattage.
+  found: "No voltage, model number or maximum bulb wattage on the product"
+  evidence_photos: "Every label and marking on the product, and every side of it, so the gaps show."
   regulations: [eesr-2016, bs-en-60598]
 
 - id: suspect-conformity-marking
@@ -405,4 +423,5 @@
   how_to_check: |
     - Screenshot the listing showing the claim, with the date visible, and save an archive.org
       snapshot of the page.
+  evidence_photos: "A dated screenshot of the claim, plus an archive.org link."
   regulations: [dmcc-2024, cra-2015]

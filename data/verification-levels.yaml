@@ -1,0 +1,19 @@
+# How far a report's evidence has been confirmed (the verification: field in a report). Maintainers only.
+# One entry for each level, in order. `explained` is shown on report badges, in the methodology and
+# in the evidence standard; "pending" reports are never on the live site, so those pages leave it out.
+
+- id: pending
+  label: Awaiting review
+  explained: Not yet checked by a maintainer. Not published on the live site.
+
+- id: reviewed
+  label: Evidence reviewed
+  explained: A maintainer looked over the photos and the account before publishing.
+
+- id: corroborated
+  label: Corroborated
+  explained: Two or more independent buyers reported the same product.
+
+- id: official
+  label: Officially confirmed
+  explained: A recall, Trading Standards action, or a marketplace removal citing safety.

@@ -3,6 +3,7 @@ import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
 import { MIN_PASSED_CHECKS } from '../../lib/schema';
 import { CHECK_CURRENT_DAYS } from '../../lib/model';
+import { PUBLISHED_LEVELS, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from '../../lib/format';
 ---
 
 <Prose eyebrow="About" title="Methodology" lede="How evidence is checked, how products are grouped, and how every number on the site is worked out.">
@@ -22,9 +23,13 @@ import { CHECK_CURRENT_DAYS } from '../../lib/model';
     follows the <a href={paths.guide('evidence-standard')}>evidence standard</a>. Maintainers don’t test products or reproduce findings. Reports carry one of three levels:
   </p>
   <ul>
-    <li><strong>Evidence reviewed:</strong> a maintainer looked over the photos and account at publication.</li>
-    <li><strong>Corroborated:</strong> two or more independent buyers reported the same product.</li>
-    <li><strong>Officially confirmed:</strong> a recall, Trading Standards action, or a marketplace removal citing safety.</li>
+    {
+      PUBLISHED_LEVELS.map((v) => (
+        <li>
+          <strong>{VERIFICATION_LABEL[v]}:</strong> {VERIFICATION_EXPLAINED[v]}
+        </li>
+      ))
+    }
   </ul>
   <p>
     We cannot examine every product in person. We rely on clear photographs of simple, objective checks, such as an empty earth terminal or an open-circuit meter

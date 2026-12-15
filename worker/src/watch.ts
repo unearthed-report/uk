@@ -15,8 +15,9 @@
 import { log } from './log.ts';
 import { apiOrigin, siteOrigin, type Env, type KVLike } from './env.ts';
 import { footer, hmacHex, isEmail, normaliseEmail, randomToken, sameString, sendEmail, sitePage } from './email.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
-const PENDING_TTL = 2 * 86_400;
+const PENDING_TTL = RETENTION.unconfirmedWatch;
 const CONFIRMS_PER_DAY = 3;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HASH = /^[a-f0-9]{32}$/;

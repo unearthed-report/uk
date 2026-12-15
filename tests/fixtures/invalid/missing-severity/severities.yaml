@@ -1,0 +1,12 @@
+# How serious each hazard is (the severity: field in hazards.yaml). Maintainers only.
+# One entry for each of critical, serious and compliance, in that order: the hazards page lists them so.
+# `explained` is shown under the label on the hazards pages.
+
+- id: critical
+  label: Critical
+  explained: Risk of electric shock or fire in normal use.
+
+- id: serious
+  label: Serious
+  explained: A defect that makes shock or fire more likely with wear or misuse.
+

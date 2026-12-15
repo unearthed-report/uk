@@ -3,62 +3,58 @@
  * hazard pages and law summaries are secondary: plain-English summaries of official sources. Those
  * pages say so at the top (SourceNote), name the official sources, and mark it up for machines
  * (sourceJsonLd), so people and tools check and cite the official text rather than this site.
+ *
+ * The sources are entries in data/regulations.yaml (laws, standards and official advice), each
+ * with the date it was last checked.
  */
 import type { RegulationView } from "./model";
 import { absoluteUrl } from "./links";
-
-/**
- * When the guides' and hazard pages' facts were last checked against their official sources
- * (laws, helplines, reporting routes). Change it after the next check, not after every edit.
- */
-export const GUIDANCE_CHECKED = "2026-12-15";
 
 export interface OfficialSource {
   name: string;
   /** The official page. Some standards (BS 1363, BS EN 60598) have no free official page. */
   url?: string;
+  /** YYYY-MM-DD, or YYYY-MM when only the month is known. */
+  checked: string;
 }
 
-export const OFFICIAL = {
-  govukReporting: {
-    name: "GOV.UK: reporting product safety issues",
-    url: "https://www.gov.uk/guidance/consumer-products-reporting-product-safety-issues",
-  },
-  citizensAdvice: {
-    name: "Citizens Advice",
-    url: "https://www.citizensadvice.org.uk/consumer/protection-for-the-consumer/trading-standards/",
-  },
-  adviceDirectScotland: {
-    name: "Advice Direct Scotland",
-    url: "https://www.consumeradvice.scot/",
-  },
-  consumerRightsAct: {
-    name: "the Consumer Rights Act 2015",
-    url: "https://www.legislation.gov.uk/ukpga/2015/15",
-  },
-  consumerCreditS75: {
-    name: "section 75 of the Consumer Credit Act 1974",
-    url: "https://www.legislation.gov.uk/ukpga/1974/39/section/75",
-  },
-  electricalEquipment: {
-    name: "the Electrical Equipment (Safety) Regulations 2016",
-    url: "https://www.legislation.gov.uk/uksi/2016/1101",
-  },
-  plugsAndSockets: {
-    name: "the Plugs and Sockets etc. (Safety) Regulations 1994",
-    url: "https://www.legislation.gov.uk/uksi/1994/1768",
-  },
-} satisfies Record<string, OfficialSource>;
+/** As named mid-sentence: "the" and a law's full title ("the Electrical Equipment (Safety) Regulations 2016"), else a short title. */
+export const officialSource = (r: RegulationView): OfficialSource => ({
+  name:
+    r.data.kind === "legislation"
+      ? `the ${r.data.title.replace(/^The /, "")}`
+      : r.data.short_title,
+  url: r.data.url,
+  checked: r.data.checked,
+});
 
-/** A hazard's laws and standards, as official sources. */
-export const regulationSources = (regs: RegulationView[]): OfficialSource[] =>
-  regs.map((r) => ({
-    name:
-      r.data.kind === "standard"
-        ? r.data.short_title
-        : r.data.title.replace(/^The /, "the "),
-    url: r.data.url,
-  }));
+/** Look sources up by their regulations.yaml ids. A missing id fails the build. */
+export function sourcesById(
+  regulations: RegulationView[],
+  ids: string[],
+): OfficialSource[] {
+  return ids.map((id) => {
+    const r = regulations.find((x) => x.id === id);
+    if (!r) throw new Error(`No source "${id}" in data/regulations.yaml`);
+    return officialSource(r);
+  });
+}
+
+/** The oldest "last checked" date of a page's sources: the page is only as current as that. */
+export const lastChecked = (sources: OfficialSource[]): string =>
+  sources.map((s) => s.checked).sort()[0]!;
+
+/** "15 Dec 2026", or "Dec 2026" for a month. */
+export function formatChecked(checked: string): string {
+  const [y, m, d] = checked.split("-").map(Number);
+  const date = new Date(Date.UTC(y!, m! - 1, d ?? 1));
+  return new Intl.DateTimeFormat("en-GB", {
+    ...(d ? { day: "numeric" } : {}),
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
 
 /**
  * JSON-LD for a page that summarises official sources: what it's based on and when it was last
@@ -79,7 +75,7 @@ export function sourceJsonLd(page: {
         ? { "@type": "CreativeWork", name: s.name, url: s.url }
         : { "@type": "CreativeWork", name: s.name },
     ),
-    lastReviewed: GUIDANCE_CHECKED,
+    lastReviewed: lastChecked(page.sources),
     reviewedBy: {
       "@type": "Organization",
       name: "Unearthed",

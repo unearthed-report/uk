@@ -2,30 +2,43 @@
 import Prose from '../../layouts/Prose.astro';
 import Callout from '../../components/Callout.astro';
 import { paths } from '../../lib/links';
-import { OFFICIAL } from '../../lib/sources';
+import { getModel } from '../../lib/site-data';
+
+// Helplines, their numbers and links: data/regulations.yaml.
+const model = await getModel();
+const source = (id: string) => model.regulations.find((r) => r.id === id)!.data;
+const ca = source('citizens-advice-consumer');
+const ads = source('advice-direct-scotland');
+const govuk = source('govuk-reporting');
+const [caMain, ...caOther] = ca.phones;
 ---
 
 <Prose
   eyebrow="Guides"
   title="Report it"
   lede="Marketplaces act faster when Trading Standards is involved. A reference number from them makes your report on Unearthed much stronger."
-  sources={[OFFICIAL.govukReporting, OFFICIAL.citizensAdvice, OFFICIAL.adviceDirectScotland]}
+  sources={['govuk-reporting', 'citizens-advice-consumer', 'advice-direct-scotland']}
 >
   <h2>Report to Trading Standards</h2>
   <p>You don’t contact Trading Standards directly. You report through a consumer advice service, which passes your report on.</p>
   <h3>England and Wales</h3>
   <p>
-    Contact the <strong>Citizens Advice consumer helpline</strong> on <strong>0808 223 1133</strong> (in Welsh, <strong>0808 223 1144</strong>), or use the online form on the{' '}
-    <a href="https://www.citizensadvice.org.uk/consumer/protection-for-the-consumer/trading-standards/">Citizens Advice website</a>.
+    Contact the <strong>Citizens Advice consumer helpline</strong> on <strong>{caMain!.number}</strong>
+    {caOther.map((p) => (
+      <>
+        {' '}
+        ({p.note}, <strong>{p.number}</strong>)
+      </>
+    ))}, or use the online form on the <a href={ca.url}>Citizens Advice website</a>.
   </p>
   <h3>Scotland</h3>
   <p>
-    Contact <strong>Advice Direct Scotland</strong> on <strong>0808 164 6000</strong>, or online at <a href="https://www.consumeradvice.scot/">consumeradvice.scot</a>.
+    Contact <strong>Advice Direct Scotland</strong> on <strong>{ads.phones[0]!.number}</strong>, or online at <a href={ads.url}>consumeradvice.scot</a>.
   </p>
   <h3>Northern Ireland</h3>
   <p>Contact the consumer safety or environmental health team at your district council. They deal with unsafe goods.</p>
   <p>
-    The government’s guide to <a href="https://www.gov.uk/guidance/consumer-products-reporting-product-safety-issues">reporting product safety issues</a> covers all
+    The government’s guide to <a href={govuk.url}>reporting product safety issues</a> covers all
     four nations.
   </p>
 

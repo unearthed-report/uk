@@ -11,6 +11,7 @@ listing_id:
   url_patterns:
     - '/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN|o/ASIN)/(?<id>[A-Z0-9]{10})(?:[/?#]|$)'
   canonical_url: https://www.amazon.co.uk/dp/{id}
+buyer_protection: A-to-z Guarantee
 report_safety:
   how: >-
     Signed in, use "Report an issue with this product" on the product page. Amazon has also told

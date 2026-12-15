@@ -10,6 +10,7 @@
 import { log } from './log.ts';
 import type { Env } from './env.ts';
 import { hmacHex, randomToken } from './email.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
 /** What Email Routing gives an `email()` handler (the parts we use). */
 export interface IncomingEmail {
@@ -24,7 +25,7 @@ export interface IncomingEmail {
 /** Builds the runtime's EmailMessage (cloudflare:email). Passed in so tests don't need the runtime. */
 export type MakeMessage = (from: string, to: string, raw: string) => unknown;
 
-const REPLY_EVERY_SECONDS = 7 * 86_400;
+const REPLY_EVERY_SECONDS = RETENTION.contactReply;
 const AUTOMATED_SENDER = /^(?:mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?|notifications?)[@+.-]/i;
 
 /** True for mail that must never get an automatic reply (RFC 3834). */

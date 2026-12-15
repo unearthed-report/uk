@@ -1,4 +1,4 @@
-import type { Action, Category, Severity, Verification } from './schema.ts';
+import type { Action, Category } from './schema.ts';
 import type { ListingStatus } from './metrics.ts';
 import type { ProductStatus } from './model.ts';
 
@@ -24,31 +24,8 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   other: 'Other',
 };
 
-export const SEVERITY_LABEL: Record<Severity, string> = {
-  critical: 'Critical',
-  serious: 'Serious',
-  compliance: 'Compliance',
-};
-
-export const SEVERITY_EXPLAINED: Record<Severity, string> = {
-  critical: 'Risk of electric shock or fire in normal use.',
-  serious: 'A defect that makes shock or fire more likely with wear or misuse.',
-  compliance: 'A legal requirement missed, hiding who is responsible or misleading buyers.',
-};
-
-export const VERIFICATION_LABEL: Record<Verification, string> = {
-  pending: 'Awaiting review',
-  reviewed: 'Evidence reviewed',
-  corroborated: 'Corroborated',
-  official: 'Officially confirmed',
-};
-
-export const VERIFICATION_EXPLAINED: Record<Verification, string> = {
-  pending: 'Not yet checked by a maintainer. Not published on the live site.',
-  reviewed: 'A maintainer looked over the photos and the account before publishing.',
-  corroborated: 'Two or more independent buyers reported it.',
-  official: 'Confirmed by a recall, Trading Standards action, or a removal citing safety.',
-};
+// Severity and verification wording lives in data/ (severities.yaml, verification-levels.yaml).
+export { PUBLISHED_LEVELS, SEVERITY_EXPLAINED, SEVERITY_LABEL, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from './levels.ts';
 
 export const LISTING_STATUS_LABEL: Record<ListingStatus, string> = {
   live: 'On sale',

@@ -14,6 +14,8 @@ import {
   responseSchema,
   reportSchema,
   sellerSchema,
+  severitySchema,
+  verificationLevelSchema,
 } from './lib/schema.ts';
 
 export const collections = {
@@ -26,4 +28,6 @@ export const collections = {
   regulations: defineCollection({ loader: dataLoader('regulations'), schema: regulationSchema }),
   responses: defineCollection({ loader: dataLoader('responses'), schema: responseSchema }),
   corrections: defineCollection({ loader: dataLoader('corrections'), schema: correctionSchema }),
+  severities: defineCollection({ loader: dataLoader('severities'), schema: severitySchema }),
+  'verification-levels': defineCollection({ loader: dataLoader('verification-levels'), schema: verificationLevelSchema }),
 };

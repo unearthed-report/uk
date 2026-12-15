@@ -1,6 +1,11 @@
 ---
 import Prose from '../../layouts/Prose.astro';
 import { paths } from '../../lib/links';
+import { getModel } from '../../lib/site-data';
+import { PUBLISHED_LEVELS, VERIFICATION_EXPLAINED, VERIFICATION_LABEL } from '../../lib/format';
+
+// The photos table: every hazard with an `evidence_photos:` line in data/hazards.yaml.
+const photoRows = (await getModel()).hazards.filter((h) => h.data.evidence_photos);
 ---
 
 <Prose
@@ -21,23 +26,16 @@ import { paths } from '../../lib/links';
   <table>
     <thead><tr><th>Finding</th><th>Photos</th></tr></thead>
     <tbody>
-      <tr>
-        <td><a href={paths.hazard('no-earth-connection')}>No earth connection</a></td>
-        <td>The plug opened, showing the empty earth terminal; or the meter reading open circuit with one probe on the earth pin and one on bare metal. Both is best. Plus the rating label (no Class II symbol).</td>
-      </tr>
-      <tr>
-        <td><a href={paths.hazard('insulated-earth-pin-on-class-i')}>Plastic earth pin</a></td>
-        <td>The plug face, close up; the metal body; the rating label.</td>
-      </tr>
-      <tr><td><a href={paths.hazard('fuse-missing-or-wrong')}>Fuse missing or wrong</a></td><td>The fuse in place, with its printed rating readable.</td></tr>
-      <tr>
-        <td><a href={paths.hazard('polarity-or-switch-fault')}>Wired the wrong way round</a></td>
-        <td>Each meter reading with the probes, the switch and the display in shot: the live pin to the lampholder with the switch off, and on a screw-in lampholder, which pin connects to the thread.</td>
-      </tr>
-      <tr><td><a href={paths.hazard('wrong-voltage-parts')}>Parts not rated for UK mains</a></td><td>Each voltage marking close up and readable: lampholder, switch, any bulb supplied.</td></tr>
-      <tr><td><a href={paths.hazard('missing-trader-markings')}>Missing trader markings</a></td><td>Every label, the box (all sides) and the instructions.</td></tr>
-      <tr><td><a href={paths.hazard('rating-label-missing')}>Rating label missing</a></td><td>Every label and marking on the product, and every side of it, so the gaps show.</td></tr>
-      <tr><td><a href={paths.hazard('listing-misleading')}>Misleading listing</a></td><td>A dated screenshot of the claim, plus an archive.org link.</td></tr>
+      {
+        photoRows.map((h) => (
+          <tr>
+            <td>
+              <a href={paths.hazard(h.id)}>{h.data.title}</a>
+            </td>
+            <td>{h.data.evidence_photos}</td>
+          </tr>
+        ))
+      }
     </tbody>
   </table>
   <p>Always include the product as delivered, the rating label, and a screenshot of the listing. Each <a href={paths.hazards()}>hazard page</a> has the full detail.</p>
@@ -79,11 +77,15 @@ import { paths } from '../../lib/links';
 
   <h2 id="verification">Verification levels</h2>
   <dl>
-    <dt><strong>Evidence reviewed</strong></dt>
-    <dd>A maintainer looked over the photos for each finding before publishing.</dd>
-    <dt><strong>Corroborated</strong></dt>
-    <dd>Two or more independent buyers reported the same product.</dd>
-    <dt><strong>Officially confirmed</strong></dt>
-    <dd>A recall, Trading Standards action, or a marketplace removal that cites safety.</dd>
+    {
+      PUBLISHED_LEVELS.map((v) => (
+        <>
+          <dt>
+            <strong>{VERIFICATION_LABEL[v]}</strong>
+          </dt>
+          <dd>{VERIFICATION_EXPLAINED[v]}</dd>
+        </>
+      ))
+    }
   </dl>
 </Prose>

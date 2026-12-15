@@ -9,6 +9,7 @@
  */
 import type { Env } from './env.ts';
 import type { Session } from './tokens.ts';
+import { RETENTION } from '../../src/lib/retention.ts';
 
 export type Reason = 'busy' | 'account-limit' | 'already-submitted' | 'account-too-new';
 export interface Status {
@@ -67,7 +68,7 @@ export async function underAccountLimit(env: Env, user: Session): Promise<boolea
 export async function recordSubmission(env: Env, user: Session): Promise<void> {
   if (!env.RATE_LIMIT) return;
   const bump = async (key: string, ttl: number) => env.RATE_LIMIT!.put(key, String((await count(env, key)) + 1), { expirationTtl: ttl });
-  await Promise.all([bump(dayKey(user), 2 * 86_400), bump(hourKey(), 2 * 3_600)]);
+  await Promise.all([bump(dayKey(user), RETENTION.submissionCounts), bump(hourKey(), 2 * 3_600)]);
   if (cached) cached.at = 0; // re-check capacity on the next request
 }
 

@@ -180,6 +180,12 @@ const fba = m.listings.filter((l) => l.data.fulfilled_by === 'marketplace').leng
         <p>
           Always report it to Trading Standards as well: <a href={paths.guide('report-it')}>how to report it</a>.
         </p>
+        {m.data.buyer_protection && (
+          <p>
+            If the seller won’t refund you, use {m.data.name}’s {m.data.buyer_protection} and say the product is unsafe.{' '}
+            <a href={paths.guide('own-one')}>Getting your money back</a>.
+          </p>
+        )}
       </Callout>
     </div>
   </section>

@@ -1,11 +1,13 @@
-# Laws and standards referred to by hazards. Maintainers only.
+# Laws, standards and official advice that hazards and guides refer to. Maintainers only.
 # Plain-English summaries, written carefully. They are not legal advice. Link to the official text.
-# Checked December 2026.
+# checked: when each summary was last checked against its official source (YYYY-MM-DD, or YYYY-MM if
+# only the month is known). Pages that name a source show it as "last checked". Update it after a check.
 
 - id: eesr-2016
   title: The Electrical Equipment (Safety) Regulations 2016
   short_title: Electrical Equipment (Safety) Regulations 2016
   kind: legislation
+  checked: '2026-12-15'
   jurisdiction: Great Britain (Northern Ireland follows the EU Low Voltage Directive)
   url: https://www.legislation.gov.uk/uksi/2016/1101
   summary: >-
@@ -20,6 +22,7 @@
   title: The Plugs and Sockets etc. (Safety) Regulations 1994
   short_title: Plugs and Sockets Regulations 1994
   kind: legislation
+  checked: '2026-12-15'
   jurisdiction: United Kingdom
   url: https://www.legislation.gov.uk/uksi/1994/1768
   summary: >-
@@ -31,6 +34,7 @@
   title: The General Product Safety Regulations 2005
   short_title: General Product Safety Regulations 2005
   kind: legislation
+  checked: '2026-12-15'
   jurisdiction: Great Britain (Northern Ireland now follows the EU General Product Safety Regulation 2023/988)
   url: https://www.legislation.gov.uk/uksi/2005/1803
   summary: >-
@@ -42,6 +46,7 @@
   title: Consumer Rights Act 2015
   short_title: Consumer Rights Act 2015
   kind: legislation
+  checked: '2026-12'
   jurisdiction: United Kingdom
   url: https://www.legislation.gov.uk/ukpga/2015/15
   summary: >-
@@ -54,6 +59,7 @@
   title: Digital Markets, Competition and Consumers Act 2024
   short_title: DMCC Act 2024
   kind: legislation
+  checked: '2026-12'
   jurisdiction: United Kingdom
   url: https://www.legislation.gov.uk/ukpga/2024/13
   summary: >-
@@ -65,6 +71,7 @@
   title: Product Regulation and Metrology Act 2025
   short_title: PRaM Act 2025
   kind: legislation
+  checked: '2026-12-15'
   jurisdiction: United Kingdom
   url: https://www.legislation.gov.uk/ukpga/2025/20
   summary: >-
@@ -77,6 +84,7 @@
   title: BS 1363 — 13 A plugs, socket-outlets, adaptors and connection units
   short_title: BS 1363
   kind: standard
+  checked: '2026-12'
   jurisdiction: United Kingdom
   summary: >-
     The British Standard for UK three-pin plugs. Among other things, the live and neutral pins must
@@ -88,6 +96,7 @@
   title: BS 1362 — cartridge fuses for BS 1363 plugs
   short_title: BS 1362
   kind: standard
+  checked: '2026-12'
   jurisdiction: United Kingdom
   summary: >-
     The standard for the fuse inside a UK plug. The fuse protects the flex: low-power appliances
@@ -97,6 +106,7 @@
   title: BS EN IEC 60598 — Luminaires
   short_title: BS EN 60598
   kind: standard
+  checked: '2026-12'
   jurisdiction: United Kingdom and EU
   summary: >-
     The safety standard for lamps and light fittings. A Class I luminaire (one that relies on an
@@ -104,3 +114,57 @@
     earth terminal. The standard also requires cord anchorage, so a pull on the flex does not strain
     the terminals, and smooth, bushed cable entries, so the flex cannot be cut by sharp metal edges.
     Luminaires must be marked with their rated voltage and the maximum wattage of bulb they take.
+
+- id: cca-1974-s75
+  title: Consumer Credit Act 1974, section 75
+  short_title: Consumer Credit Act 1974, section 75
+  kind: legislation
+  checked: '2026-12-15'
+  jurisdiction: United Kingdom
+  url: https://www.legislation.gov.uk/ukpga/1974/39/section/75
+  summary: >-
+    If you pay by credit card for a single item with a cash price over £100 and up to £30,000, the
+    card provider is liable along with the seller if the seller breaks the contract or misrepresents
+    the goods, so you can claim from the card provider.
+
+# Official advice services. Their phone numbers are shown in the guides: check them with `checked`.
+
+- id: govuk-reporting
+  title: 'GOV.UK: Consumer products: reporting product safety issues'
+  short_title: 'GOV.UK: reporting product safety issues'
+  kind: guidance
+  checked: '2026-12-15'
+  jurisdiction: United Kingdom
+  url: https://www.gov.uk/guidance/consumer-products-reporting-product-safety-issues
+  summary: >-
+    The Office for Product Safety and Standards' guidance on reporting an unsafe product: to the
+    Citizens Advice consumer helpline in England and Wales, the Advice Direct Scotland consumer
+    helpline in Scotland, and your district council in Northern Ireland.
+
+- id: citizens-advice-consumer
+  title: Citizens Advice consumer helpline
+  short_title: Citizens Advice
+  kind: guidance
+  checked: '2026-12-15'
+  jurisdiction: England and Wales
+  url: https://www.citizensadvice.org.uk/consumer/protection-for-the-consumer/trading-standards/
+  phones:
+    - number: 0808 223 1133
+    - number: 0808 223 1144
+      note: in Welsh
+  summary: >-
+    The consumer helpline for England and Wales. It gives advice and passes reports of unsafe goods
+    on to Trading Standards. Its website also has an online form.
+
+- id: advice-direct-scotland
+  title: Advice Direct Scotland consumer helpline
+  short_title: Advice Direct Scotland
+  kind: guidance
+  checked: '2026-12-15'
+  jurisdiction: Scotland
+  url: https://www.consumeradvice.scot/
+  phones:
+    - number: 0808 164 6000
+  summary: >-
+    Scotland's consumer advice service. GOV.UK's reporting guidance names its consumer helpline as
+    the way to report an unsafe product in Scotland.
