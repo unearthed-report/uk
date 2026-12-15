@@ -190,7 +190,7 @@
   summary: Live parts or bare conductors can be reached without tools.
   why_dangerous: |
     Any live metal or bare wire that a finger can reach in normal use can give an electric shock.
-    Typical examples are lamp holders with exposed terminals or gaps in the casing.
+    Typical examples are lampholders with exposed terminals or gaps in the casing.
   how_to_check: |
     Keep the product **unplugged**.
 
@@ -337,7 +337,7 @@
   how_to_check: |
     - Look on the product, its rating label, the box and the instructions for a business name and
       full postal address.
-    - Photograph every label and the packaging, including what is there.
+    - Photograph every label and the packaging, so it's clear what is there and what is missing.
   check:
     title: UK importer or manufacturer named
     how: A business name and full postal address on the product, its label or the box.
