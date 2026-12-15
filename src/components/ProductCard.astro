@@ -38,7 +38,7 @@ const buyers = buyerCount(p);
         />
       )
     }
-    {photo?.placeholder && <span class="absolute right-2 bottom-2 rounded-sm bg-ink px-2 py-0.5 text-xs font-semibold text-paper">Photo needed</span>}
+    {photo?.placeholder && <span class="absolute right-2 bottom-2 tag-ink px-2 py-0.5 text-xs">Photo needed</span>}
     {p.worstSeverity === 'critical' && <div class="hazard-stripes absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />}
   </div>
   <div class="flex flex-1 flex-col gap-3 p-4">

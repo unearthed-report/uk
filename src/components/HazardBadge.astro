@@ -18,8 +18,8 @@ interface Props {
 const { hazard, link = true, size = 'sm', reported = true } = Astro.props;
 const sev = hazard.data.severity;
 const styles = {
-  critical: 'bg-alert text-paper border-alert',
-  serious: 'bg-hazard text-hazard-ink border-hazard-ink',
+  critical: 'bg-critical text-critical-ink border-critical',
+  serious: 'bg-serious text-serious-ink border-serious-ink',
   compliance: 'bg-transparent text-ink border-line',
 }[sev];
 const Tag = link ? 'a' : 'span';
@@ -37,8 +37,8 @@ const Tag = link ? 'a' : 'span';
   {
     sev === 'critical' && (
       <svg viewBox="0 0 16 16" class="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-        <path d="M8 1.5 15 14H1Z" fill="#ffcc00" />
-        <path d="M8 6v4M8 11.6v.4" stroke="#151515" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M8 1.5 15 14H1Z" class="fill-hazard" />
+        <path d="M8 6v4M8 11.6v.4" class="stroke-hazard-ink" stroke-width="1.8" stroke-linecap="round" />
       </svg>
     )
   }

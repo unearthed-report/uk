@@ -28,7 +28,7 @@ const served = await Promise.all(photos.map(async (p) => ({ ref: p, img: await s
           aria-label={`Enlarge photo: ${ref.caption}`}
         >
           <img src={img.thumb.src} width={img.thumb.width} height={img.thumb.height} alt={alts.get(`${ref.reportId}/${ref.file}`) ?? img.alt} loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform hover:scale-[1.03]" />
-          {img.placeholder && <span class="absolute right-1.5 bottom-1.5 rounded-sm bg-ink px-1.5 py-0.5 text-[0.7rem] font-semibold text-paper">Photo needed</span>}
+          {img.placeholder && <span class="absolute right-1.5 bottom-1.5 tag-ink px-1.5 py-0.5 text-[0.7rem]">Photo needed</span>}
         </a>
         <p class="mt-1.5 text-sm leading-snug">
           {labels.get(`${ref.reportId}/${ref.file}`)?.length ? <span class="font-semibold">{labels.get(`${ref.reportId}/${ref.file}`)!.join(', ')}: </span> : null}
