@@ -13,3 +13,8 @@ checks:
     price_gbp: 37.73
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20261216054052/https://www.amazon.co.uk/dp/B07M67WML5
+  - date: 2026-12-17
+    status: live
+    price_gbp: 25.2
+    by: unearthed-checker
+    archive_url: https://web.archive.org/web/20261217054243/https://www.amazon.co.uk/dp/B094R3M2DC/?_encoding=UTF8&aref=FqsdQEHjuR&pd_rd_i=B094R3M2DC&pd_rd_i=B094R3M2DC&ref_=sbx_be_s_sparkle_ssd_vid&pd_rd_w=nNQK9&content-id=amzn1.sym.fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_p=fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_r=1H9Y86ZP4JQEV65NRY95&pd_rd_wg=IYtAX&pd_rd_r=7645795e-46a2-466d-845b-d6fb10eb5e7d&pf_rd_p=fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_r=1H9Y86ZP4JQEV65NRY95&pd_rd_wg=IYtAX&pd_rd_w=nNQK9&pd_rd_r=7645795e-46a2-466d-845b-d6fb10eb5e7d
