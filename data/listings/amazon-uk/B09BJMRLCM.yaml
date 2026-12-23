@@ -39,3 +39,8 @@ checks:
     price_gbp: 16.13
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20261220054151/https://www.amazon.co.uk/dp/B08HCMBXKT/?_encoding=UTF8&aref=TaabNKRYNo&pd_rd_i=B08HCMBXKT&pd_rd_i=B08HCMBXKT&ref_=sbx_be_s_sparkle_ssd_vid&pd_rd_w=yWKu5&content-id=amzn1.sym.fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_p=fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_r=9HWWW3W0ZFQYP89SZ9TE&pd_rd_wg=WzFto&pd_rd_r=fefebe6a-f3d8-4096-b9ab-27ba47fdcff3&pf_rd_p=fa3ea19a-f924-4ac4-867b-bbb541898b0c&pf_rd_r=9HWWW3W0ZFQYP89SZ9TE&pd_rd_wg=WzFto&pd_rd_w=yWKu5&pd_rd_r=fefebe6a-f3d8-4096-b9ab-27ba47fdcff3
+  - date: 2026-12-23
+    status: live
+    price_gbp: 19.2
+    by: unearthed-checker
+    archive_url: https://web.archive.org/web/20261223054200/https://www.amazon.co.uk/dp/B09BJMRLCM

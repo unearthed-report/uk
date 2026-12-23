@@ -13,3 +13,7 @@ checks:
     price_gbp: 15.49
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20261216054146/https://unearthed.org.uk/test-products/ok-002/
+  - date: 2026-12-23
+    status: live
+    price_gbp: 15.49
+    by: unearthed-checker
