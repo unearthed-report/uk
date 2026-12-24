@@ -12,3 +12,7 @@ checks:
     price_gbp: 39.72
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20261217054122/https://www.ebay.co.uk/itm/237018753171
+  - date: 2026-12-24
+    status: live
+    price_gbp: 39.72
+    by: unearthed-checker
