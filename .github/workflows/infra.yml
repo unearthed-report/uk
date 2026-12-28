@@ -95,7 +95,7 @@ jobs:
       # Nothing in this job applies (and the key here could mint a write token anyway; the Cloudflare
       # and state credentials are the ones that truly can't write). permission-actions-variables isn't
       # in the action's list of inputs, so GitHub warns about it, but the action passes it on.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
           client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
@@ -257,7 +257,7 @@ jobs:
     steps:
       # Exactly the App's permissions (docs/apps/infra-app.md), named so the token never picks up
       # one the App is given later.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
           client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
