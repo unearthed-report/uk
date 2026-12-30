@@ -16,3 +16,7 @@ checks:
     status: live
     price_gbp: 24.99
     by: unearthed-checker
+  - date: 2026-12-30
+    status: live
+    price_gbp: 24.99
+    by: unearthed-checker
