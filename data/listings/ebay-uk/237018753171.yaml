@@ -21,3 +21,6 @@ checks:
     price_gbp: 37.73
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20261229054116/https://www.ebay.co.uk/itm/237018753171
+  - date: 2027-01-01
+    status: removed
+    by: unearthed-checker
