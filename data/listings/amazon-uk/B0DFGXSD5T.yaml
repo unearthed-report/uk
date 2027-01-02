@@ -61,3 +61,8 @@ checks:
     price_gbp: 78.53
     by: unearthed-checker
     archive_url: https://web.archive.org/web/20270101054228/https://www.amazon.co.uk/dp/B0DFGXSD5T
+  - date: 2027-01-02
+    status: live
+    price_gbp: 23.07
+    by: unearthed-checker
+    archive_url: https://web.archive.org/web/20270102054315/https://www.amazon.co.uk/dp/B0DFGXSD5T
